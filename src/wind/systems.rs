@@ -138,16 +138,3 @@ pub(super) fn setup_wind_texture(mut commands: Commands, mut images: ResMut<Asse
     let handle = images.add(wind_image);
     commands.insert_resource(WindTexture(handle));
 }
-
-pub fn sync_wind_preset(mut wind: ResMut<GlobalWind>, mut last_preset: Local<WindPreset>) {
-    if wind.preset != *last_preset {
-        wind.current = wind.preset.into();
-        *last_preset = wind.preset;
-    }
-}
-
-pub fn cycle_wind_history(mut wind: ResMut<GlobalWind>) {
-    if wind.previous != wind.current {
-        wind.previous = wind.current;
-    }
-}

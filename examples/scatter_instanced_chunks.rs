@@ -18,7 +18,7 @@ struct InstancedMaterialExampleConfig {
 fn main() -> AppExit {
     App::new()
         .register_type::<InstancedMaterialExampleConfig>()
-        .insert_resource(GlobalWind::from(WindPreset::Mild))
+        .insert_resource(GlobalAmbientWind::MILD)
         .insert_resource(ExamplePluginOptions {
             show_wind_settings: true,
             show_debug_options: true,

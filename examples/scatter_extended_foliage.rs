@@ -11,12 +11,9 @@ use std::f32::consts::{FRAC_PI_8, TAU};
 
 fn main() -> AppExit {
     App::new()
-        .insert_resource(GlobalWind {
-            current: Wind {
-                strength: 0.2,
-                micro_strength: 0.1,
-                ..default()
-            },
+        .insert_resource(GlobalAmbientWind {
+            strength: 0.2,
+            micro_strength: 0.1,
             ..default()
         })
         .insert_resource(ExamplePluginOptions {

@@ -92,7 +92,7 @@ impl Plugin for ExamplePlugin {
                 EguiPlugin::default(),
                 WorldInspectorPlugin::default()
                     .run_if(|res: Res<ExamplePluginOptions>| res.show_inspector),
-                ResourceInspectorPlugin::<GlobalWind>::default()
+                ResourceInspectorPlugin::<GlobalAmbientWind>::default()
                     .run_if(|res: Res<ExamplePluginOptions>| res.show_wind_settings),
                 ResourceInspectorPlugin::<QualitySettings>::default()
                     .run_if(|res: Res<ExamplePluginOptions>| res.show_quality_settings),
