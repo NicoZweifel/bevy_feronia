@@ -1,10 +1,9 @@
 #define_import_path bevy_feronia::extension::material
 
-#import bevy_feronia::wind::Wind
+#import bevy_feronia::wind::WindUniform
 
 struct ExtendedMaterial {
-    current: Wind,
-    previous: Wind, 
+    wind: WindUniform,
     sss_scale: f32,
     sss_intensity: f32,
 };

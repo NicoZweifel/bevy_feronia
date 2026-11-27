@@ -18,8 +18,7 @@
 }
 #import bevy_pbr::mesh_bindings::mesh
 
-#import bevy_feronia::wind::Wind
-#import bevy_feronia::types::{SampledNoise, DisplacedVertex, InstanceInfo}
+#import bevy_feronia::types::{DisplacedVertex, InstanceInfo}
 
 #ifdef BINDLESS
 #import bevy_feronia::extension::bindings::material_uniforms_array
@@ -28,13 +27,13 @@
 #endif
 
 #ifdef BINDLESS
-#import bevy_feronia::wind::bindings::wind_affected_material_indices
+#import bevy_feronia::wind::bindings::{wind_affected_material_indices, resolve_wind}
 #else
-#import bevy_feronia::bindings::{noise_texture, noise_texture_sampler}
+#import bevy_feronia::wind::bindings::{resolve_wind, wind_no_indices}
 #endif
+#import bevy_feronia::wind::volume::wind_entity_seed
 
 #import bevy_feronia::displace::{displace_vertex_and_calc_normal, displace_vertex_position}
-#import bevy_feronia::noise::sample_noise
 
 @group(0) @binding(1) var<uniform> globals: Globals;
 
@@ -44,13 +43,16 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 
 #ifdef BINDLESS
     let slot = mesh[vertex.instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
-    let material_uniforms = material_uniforms_array[wind_affected_material_indices[slot].material];
+    let indices = wind_affected_material_indices[slot];
+    let material_uniforms = material_uniforms_array[indices.material];
+    let wind_ix = indices;
+#else
+    let wind_ix = wind_no_indices();
 #endif
 
 
     // Current Frame
     {
-        let wind = material_uniforms.current;
         let world_from_local = get_world_from_local(vertex.instance_index);
 
         // Instance
@@ -60,8 +62,16 @@ fn vertex(vertex: Vertex) -> VertexOutput {
         instance.instance_position = instance.world_from_local[3];
         instance.wrapped_time = globals.time;
         instance.instance_index = vertex.instance_index;
+        instance.seed = wind_entity_seed(instance.instance_position.xyz);
 
-        let noise = sample_noise(instance, wind, vertex.position);
+        let wind = resolve_wind(
+            material_uniforms.wind,
+            wind_ix,
+            (world_from_local * vec4<f32>(vertex.position, 1.0)).xyz,
+            false,
+        );
+        let phase = unpack2x16unorm(instance.seed);
+
 
         var static_shadows = false;
 
@@ -93,7 +103,7 @@ fn vertex(vertex: Vertex) -> VertexOutput {
         } else {
             displaced = displace_vertex_and_calc_normal(
                 wind,
-                noise,
+                phase,
                 vertex.position,
                 instance,
                 #ifdef VERTEX_NORMALS
@@ -145,20 +155,28 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 #ifdef MOTION_VECTOR_PREPASS
     // Previous Frame
     {
-        let wind = material_uniforms.previous;
-
         var instance_prev: InstanceInfo;
         instance_prev.world_from_local = get_previous_world_from_local(vertex.instance_index);
         instance_prev.instance_position = instance_prev.world_from_local[3];
         instance_prev.wrapped_time = globals.time - globals.delta_time;
         instance_prev.instance_index = vertex.instance_index;
+        // Seeded from the current position, so a moving entity keeps its phase.
+        instance_prev.seed =
+            wind_entity_seed(get_world_from_local(vertex.instance_index)[3].xyz);
 
-        let noise_prev = sample_noise(instance_prev, wind, vertex.position);
+        let wind = resolve_wind(
+            material_uniforms.wind,
+            wind_ix,
+            (instance_prev.world_from_local * vec4<f32>(vertex.position, 1.0)).xyz,
+            true,
+        );
+        let phase = unpack2x16unorm(instance_prev.seed);
+
 
         /// Displacement
         let world_pos_prev = displace_vertex_position(
             wind,
-            noise_prev,
+            phase,
             vertex.position,
             instance_prev,
         );

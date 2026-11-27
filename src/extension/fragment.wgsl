@@ -31,8 +31,6 @@
 
 #ifdef BINDLESS
 #import bevy_feronia::wind::bindings::wind_affected_material_indices
-#else
-#import bevy_feronia::bindings::{noise_texture, noise_texture_sampler}
 #endif
 
 
@@ -79,7 +77,6 @@ fn fragment(
     let material_uniforms =  material_uniforms_array[wind_affected_material_indices[slot].material];
 #endif
 
-    let wind = material_uniforms.current;
     if (pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_UNLIT_BIT) == 0u {
         #ifdef SUBSURFACE_SCATTERING
             let sss_glow = calc_sss_lighting(material_uniforms.sss_scale, material_uniforms.sss_intensity, pbr_input, in.thinness_factor);

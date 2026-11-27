@@ -1,7 +1,6 @@
 use crate::prelude::*;
 use bevy_asset::Handle;
 use bevy_ecs::prelude::*;
-use bevy_image::Image;
 use bevy_pbr::*;
 use std::borrow::Cow;
 
@@ -17,12 +16,11 @@ where
 impl ScatterMaterial for ExtendedWindAffectedMaterial {
     fn create_material(
         base: Option<StandardMaterial>,
-        noise_texture: Handle<Image>,
         properties: &ScatterAssetProperties,
     ) -> ExtendedWindAffectedMaterial {
         ExtendedMaterial {
             base: base.unwrap_or_default(),
-            extension: WindAffectedExtension::new(properties, noise_texture),
+            extension: WindAffectedExtension::new(properties),
         }
     }
 
