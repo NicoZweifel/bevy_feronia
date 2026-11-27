@@ -9,6 +9,14 @@ use bevy_reflect::Reflect;
 #[reflect(Component, Clone)]
 pub struct WindAffected;
 
+/// The entity the wind field is streamed around: chunks near it are resident,
+/// everything farther away reads the plain ambient wind.
+///
+/// Without one, the first 3D camera is used. With several, the first is used.
+#[derive(Component, Reflect, Default, Clone, Copy, Debug)]
+#[reflect(Component, Clone)]
+pub struct WindFocus;
+
 /// Component to multiply the `strength` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.strength` in shaders, controlling the main macro wind displacement strength.

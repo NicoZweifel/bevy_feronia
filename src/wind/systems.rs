@@ -4,9 +4,13 @@ use noise::{NoiseFn, Perlin};
 use std::f64::consts::PI;
 
 use bevy_asset::Assets;
+use bevy_asset::RenderAssetUsages;
+use bevy_camera::prelude::{Camera, Camera3d};
 use bevy_ecs::prelude::*;
 use bevy_image::*;
 use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use bevy_render::storage::ShaderBuffer;
+use bevy_transform::components::GlobalTransform;
 use bevy_utils::default;
 
 pub fn update_materials<T>(
@@ -137,4 +141,49 @@ pub(super) fn setup_wind_texture(mut commands: Commands, mut images: ResMut<Asse
 
     let handle = images.add(wind_image);
     commands.insert_resource(WindTexture(handle));
+}
+
+/// Creates the [`WindVolume`] page pools and [`WindChunks`], sized from [`WindFocusSettings`].
+pub(super) fn setup_wind_volume(
+    mut commands: Commands,
+    mut buffers: ResMut<Assets<ShaderBuffer>>,
+    settings: Res<WindFocusSettings>,
+) {
+    let pool_size = (u64::from(settings.page_capacity()) * WIND_PAGE_BYTES) as usize;
+    for handle in [&WIND_FIELD_HANDLE, &WIND_FIELD_PREVIOUS_HANDLE] {
+        let pool = ShaderBuffer::with_size(pool_size, RenderAssetUsages::RENDER_WORLD);
+        buffers.insert(handle, pool).unwrap();
+    }
+
+    commands.insert_resource(WindVolume { texel_size: 1.0 });
+    commands.insert_resource(WindChunks::new(&settings));
+}
+
+/// Streams chunks around the [`WindFocus`] (or the first active 3D camera):
+/// allocates pages for chunks coming within reach and frees the ones that left
+/// the region.
+pub fn update_wind_chunks(
+    mut chunks: ResMut<WindChunks>,
+    volume: Res<WindVolume>,
+    q_focus: Query<&GlobalTransform, With<WindFocus>>,
+    q_cameras: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
+) {
+    let active = || q_cameras.iter().filter(|(camera, ..)| camera.is_active);
+
+    let Some(focus) = q_focus
+        .iter()
+        .next()
+        .or_else(|| active().next().map(|(_, transform, ..)| transform))
+    else {
+        return;
+    };
+
+    let focus_chunk = volume.chunk_of(focus.translation());
+    // Avoid flagging the resource changed (and re-extracting it) every frame.
+    if chunks
+        .bypass_change_detection()
+        .update(focus_chunk, |_| true, |_| true)
+    {
+        chunks.set_changed();
+    }
 }

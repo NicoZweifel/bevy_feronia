@@ -22,7 +22,7 @@ fn main() -> AppExit {
             ExtendedWindAffectedPlugin,
         ))
         // Need to wait for the wind noise texture.
-        .add_systems(Startup, setup.after(WindTextureSetup))
+        .add_systems(Startup, setup.after(WindSetup))
         .run()
 }
 

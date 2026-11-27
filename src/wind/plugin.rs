@@ -1,18 +1,21 @@
 use super::systems::*;
 use crate::prelude::*;
 
-use bevy_app::{App, Plugin, Startup, Update};
+use bevy_app::{App, Plugin, PostUpdate, Startup, Update};
 use bevy_asset::Assets;
 use bevy_ecs::prelude::*;
 use bevy_pbr::StandardMaterial;
 use bevy_shader::load_shader_library;
+use bevy_transform::TransformSystems;
 use std::fmt::Debug;
 use std::marker::PhantomData;
 
 pub struct WindPlugin;
 
+/// `Startup` set in which the wind resources ([`WindTexture`], [`WindVolume`],
+/// [`WindChunks`]) are created. Order against it to read them.
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct WindTextureSetup;
+pub struct WindSetup;
 
 impl Plugin for WindPlugin {
     fn build(&self, app: &mut App) {
@@ -24,9 +27,24 @@ impl Plugin for WindPlugin {
         load_shader_library!(app, "forward_sss_io.wgsl");
 
         app.register_type::<GlobalAmbientWind>()
+            .register_type::<WindFocusSettings>()
+            .register_type::<WindFocus>()
             .init_resource::<GlobalAmbientWind>()
-            .configure_sets(Startup, WindTextureSetup)
-            .add_systems(Startup, setup_wind_texture.in_set(WindTextureSetup));
+            .init_resource::<WindFocusSettings>()
+            .configure_sets(Startup, WindSetup)
+            .add_systems(
+                Startup,
+                (setup_wind_texture, setup_wind_volume)
+                    .chain()
+                    .in_set(WindSetup),
+            )
+            // After transforms update, so the focus is this frame's.
+            .add_systems(
+                PostUpdate,
+                update_wind_chunks
+                    .after(TransformSystems::Propagate)
+                    .run_if(resource_exists::<WindChunks>),
+            );
     }
 }
 
