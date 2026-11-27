@@ -74,8 +74,7 @@ where
         app.add_systems(
             Update,
             (update_materials::<T>.run_if(
-                resource_changed::<GlobalWind>
-                    .or_else(material_options_changed)
+                material_options_changed
                     .and_then(resource_exists::<Assets<ScatterAsset<T>>>)
                     .and_then(resource_exists::<ScatterAssetManager<T>>),
             ),),
@@ -85,14 +84,8 @@ where
 
 // TODO granular updates && updating base color / properties (unlit)
 fn material_options_changed(
-    q_layer_changed: Query<(), (Or<(MaterialChangedFilter, WindChangedFilter)>,)>,
-    q_root_changed: Query<
-        (),
-        (
-            With<ScatterRoot>,
-            Or<(MaterialChangedFilter, WindChangedFilter)>,
-        ),
-    >,
+    q_layer_changed: Query<(), MaterialChangedFilter>,
+    q_root_changed: Query<(), (With<ScatterRoot>, MaterialChangedFilter)>,
 ) -> bool {
     !q_layer_changed.is_empty() || !q_root_changed.is_empty()
 }

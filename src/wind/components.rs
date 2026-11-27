@@ -9,35 +9,28 @@ use bevy_reflect::Reflect;
 #[reflect(Component, Clone)]
 pub struct WindAffected;
 
-/// Component to multiply the `strength` field of an entity's [`Wind`](crate::prelude::Wind) settings.
+/// Component to multiply the `strength` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.strength` in shaders, controlling the main macro wind displacement strength.
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component)]
 pub struct Strength(pub f32);
 
-/// Component to multiply the `micro_strength` field of an entity's [`Wind`](crate::prelude::Wind) settings.
-///
-/// Corresponds to `wind.micro_strength` in shaders, controlling the high-frequency noise displacement.
-#[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
-#[reflect(Component)]
-pub struct MicroStrength(pub f32);
-
-/// Component to multiply the `s_curve_strength` field of an entity's [`Wind`](crate::prelude::Wind) settings.
+/// Component to multiply the `s_curve_strength` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.s_curve_strength` in shaders, controlling the 'S' shape wiggle size.
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component)]
 pub struct SCurveStrength(pub f32);
 
-/// Component to multiply the `s_curve_speed` field of an entity's [`Wind`](crate::prelude::Wind) settings.
+/// Component to multiply the `s_curve_speed` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.s_curve_speed` in shaders, controlling the 'S' shape wiggle animation speed.
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component)]
 pub struct SCurveSpeed(pub f32);
 
-/// Component to multiply the `s_curve_frequency` field of an entity's [`Wind`](crate::prelude::Wind) settings.
+/// Component to multiply the `s_curve_frequency` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.s_curve_frequency` in shaders, controlling the spatial frequency (tiling)
 /// of the 'S' shape wiggles along the Y-axis.
@@ -45,21 +38,21 @@ pub struct SCurveSpeed(pub f32);
 #[reflect(Component)]
 pub struct SCurveFrequency(pub f32);
 
-/// Component to multiply the `bop_strength` field of an entity's [`Wind`](crate::prelude::Wind) settings.
+/// Component to multiply the `bop_strength` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.bop_strength` in shaders, controlling the size of the vertical 'bop' animation.
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component)]
 pub struct BopStrength(pub f32);
 
-/// Component to multiply the `bop_speed` field of an entity's [`Wind`](crate::prelude::Wind) settings.
+/// Component to multiply the `bop_speed` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.bop_speed` in shaders, controlling the speed of the vertical 'bop' animation.
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component)]
 pub struct BopSpeed(pub f32);
 
-/// Component to multiply the `twist_strength` field of an entity's [`Wind`](crate::prelude::Wind) settings.
+/// Component to multiply the `twist_strength` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.twist_strength` in shaders, controlling the twist applied by the macro wind.
 ///
@@ -70,7 +63,7 @@ pub struct TwistStrength(pub f32);
 
 /// Marker component to disable secondary wind effects for performance.
 ///
-/// Enables `#ifdef WIND_LOW_QUALITY` in shaders, which disables micro-noise, S-curve,
+/// Enables `#ifdef WIND_LOW_QUALITY` in shaders, which disables S-curve,
 /// and bop calculations.
 #[derive(Component, Clone, Debug, Reflect)]
 #[reflect(Component)]

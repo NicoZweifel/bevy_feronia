@@ -28,14 +28,12 @@ impl ScatterMaterial for ExtendedWindAffectedMaterial {
 
     fn update_material(
         material: &mut ExtendedWindAffectedMaterial,
-        current_wind: Wind,
-        previous_wind: Wind,
+        wind: WindOptions,
         options: ScatterMaterialOptions,
     ) {
         let ext = &mut material.extension;
-        if ext.current != current_wind || ext.previous != previous_wind || ext.options != options {
-            ext.current = current_wind;
-            ext.previous = previous_wind;
+        if ext.wind != wind || ext.options != options {
+            ext.wind = wind;
             ext.options = options;
         }
     }

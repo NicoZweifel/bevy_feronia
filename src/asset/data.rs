@@ -32,5 +32,4 @@ pub struct CollectableQueryData<T: Material = StandardMaterial> {
     pub o_scatter_body: Option<&'static ScatterPhysicsBody>,
 
     pub material_options: MaterialOptionData,
-    pub wind_data: WindOptionData<'static>,
 }

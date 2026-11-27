@@ -53,10 +53,8 @@ pub fn insert_parts<T: ScatterMaterial>(
     q_items: Query<(Entity, &AssetPartOf), Without<ScatterAssetPart>>,
     q_data: Query<(&ChildOf, CollectableQueryData), (Without<ScatterLayerChildProcessed>,)>,
     q_layers: Query<CollectableQueryData, (With<ScatterLayer>, With<ScatterLayerType<T>>)>,
-    global_wind: Res<GlobalWind>,
     meshes: ResMut<Assets<Mesh>>,
 ) {
-    let wind = global_wind.current;
     for ScatterAssetPartEntity { entity, part } in
         q_items.into_iter().map(AssetPart::from).filter_map(
             |AssetPart {
@@ -127,7 +125,6 @@ pub fn insert_parts<T: ScatterMaterial>(
                 ScatterAssetPartEntity::try_from_data(
                     entity,
                     item_of,
-                    wind,
                     layer_data,
                     scene_root_data,
                     item_root_data,
@@ -150,9 +147,7 @@ pub fn insert_requests<T: ScatterMaterial>(
     >,
     q_data: Query<(&ChildOf, CollectableQueryData), (Without<ScatterLayerChildProcessed>,)>,
     q_layers: Query<CollectableQueryData, (With<ScatterLayer>, With<ScatterLayerType<T>>)>,
-    global_wind: Res<GlobalWind>,
 ) {
-    let wind = global_wind.current;
     let processed_scene_roots = q_parts
         .iter()
         .fold(
@@ -202,9 +197,8 @@ pub fn insert_requests<T: ScatterMaterial>(
                 })
                 .ok()?;
 
-            let wind = wind
-                .multiply(layer_data.wind_data)
-                .multiply(scene_root_data.wind_data);
+            let wind = WindOptions::from_data(&layer_data.material_options)
+                .with_data(&scene_root_data.material_options);
 
             let options = ScatterMaterialOptions::from(layer_data.material_options)
                 .with(scene_root_data.material_options);

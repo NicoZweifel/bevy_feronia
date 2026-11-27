@@ -55,7 +55,6 @@ where
 pub struct ScatterMaterialOptions {
     pub general: GeneralOptions,
     pub geometry: GeometryOptions,
-    pub wind: WindOptions,
     pub bend: StaticBendOptions,
     pub color: ColorOptions,
     pub lighting: LightingOptions,
@@ -76,6 +75,13 @@ pub struct MaterialOptionData {
     pub edge_correction_factor: Option<&'static EdgeCorrectionFactor>,
     pub wind_affected: Option<&'static WindAffected>,
     pub low_q: Option<&'static LowQuality>,
+    pub wind_strength: Option<&'static Strength>,
+    pub s_curve_speed: Option<&'static SCurveSpeed>,
+    pub s_curve_strength: Option<&'static SCurveStrength>,
+    pub s_curve_frequency: Option<&'static SCurveFrequency>,
+    pub bop_speed: Option<&'static BopSpeed>,
+    pub bop_strength: Option<&'static BopStrength>,
+    pub twist_strength: Option<&'static TwistStrength>,
 
     // Static Bend
     pub static_bend: Option<&'static StaticBend>,
@@ -126,6 +132,7 @@ pub type MaterialChangedFilter = Or<(
         Changed<EnableBillboarding>,
         Changed<WindAffected>,
         Changed<LowQuality>,
+        Changed<Strength>,
         Changed<EdgeCorrectionFactor>,
     )>,
     Or<(
@@ -136,6 +143,14 @@ pub type MaterialChangedFilter = Or<(
         Changed<StaticBendMinMax>,
     )>,
     Or<(Changed<InstanceColor>, Changed<InstanceColorGradient>)>,
+    Or<(
+        Changed<SCurveSpeed>,
+        Changed<SCurveStrength>,
+        Changed<SCurveFrequency>,
+        Changed<BopSpeed>,
+        Changed<BopStrength>,
+        Changed<TwistStrength>,
+    )>,
     Or<(
         Changed<CurveFactor>,
         Changed<FastNormals>,
@@ -172,7 +187,6 @@ impl From<MaterialOptionDataItem<'_, '_>> for ScatterMaterialOptions {
         Self {
             general: GeneralOptions::from_data(&data),
             geometry: GeometryOptions::from_data(&data),
-            wind: WindOptions::from_data(&data),
             bend: StaticBendOptions::from_data(&data),
             color: ColorOptions::from_data(&data),
             lighting: LightingOptions::from_data(&data),
@@ -186,7 +200,6 @@ impl ScatterMaterialOptions {
         Self {
             general: self.general.with_data(&data),
             geometry: self.geometry.with_data(&data),
-            wind: self.wind.with_data(&data),
             bend: self.bend.with_data(&data),
             color: self.color.with_data(&data),
             lighting: self.lighting.with_data(&data),
@@ -197,7 +210,6 @@ impl ScatterMaterialOptions {
     pub fn with_options(mut self, other: Self) -> Self {
         self.general = self.general.with(other.general);
         self.geometry = self.geometry.with(other.geometry);
-        self.wind = self.wind.with(other.wind);
         self.bend = self.bend.with(other.bend);
         self.color = self.color.with(other.color);
         self.lighting = self.lighting.with(other.lighting);
@@ -230,7 +242,6 @@ where
 {
     fn mesh(&self) -> &Handle<Mesh>;
     fn material(&self) -> &Handle<T>;
-    fn wind(&self) -> &Wind;
     fn aabb(&self) -> &Aabb;
     fn lod(&self) -> &LevelOfDetail;
     fn material_options(&self) -> &ScatterMaterialOptions;

@@ -21,8 +21,8 @@ use bytemuck::{Pod, Zeroable};
 #[uniform(50, InstancedWindAffectedMaterialUniform)]
 #[bind_group_data(InstancedWindAffectedMaterialKey)]
 pub struct InstancedWindAffectedMaterial {
-    pub current: Wind,
-    pub previous: Wind,
+    /// Whether and how this material reacts to wind.
+    pub wind: WindOptions,
     pub aabb: Aabb,
     pub options: ScatterMaterialOptions,
     #[texture(51)]
@@ -34,8 +34,7 @@ pub struct InstancedWindAffectedMaterial {
 impl InstancedWindAffectedMaterial {
     pub fn new(properties: &ScatterAssetProperties, noise_texture: Handle<Image>) -> Self {
         Self {
-            previous: properties.wind,
-            current: properties.wind,
+            wind: properties.wind,
             aabb: properties.aabb,
             options: properties.options.clone(),
             noise_texture,
@@ -46,8 +45,7 @@ impl InstancedWindAffectedMaterial {
 
 #[derive(Clone, ShaderType, Debug)]
 struct InstancedWindAffectedMaterialUniform {
-    pub current: WindUniform,
-    pub previous: WindUniform,
+    pub wind: WindUniform,
     pub top_color: LinearRgba,
     pub bottom_color: LinearRgba,
     pub tint_factor: f32,
@@ -117,8 +115,7 @@ impl From<&InstancedWindAffectedMaterial> for InstancedWindAffectedMaterialUnifo
         } = material.options.bend;
 
         Self {
-            current: WindUniform::from(&material.current).with_aabb(&material.aabb),
-            previous: WindUniform::from(&material.previous).with_aabb(&material.aabb),
+            wind: WindUniform::from(&material.wind).with_aabb(&material.aabb),
             top_color: top_color.unwrap_or_default().to_linear(),
             bottom_color: bottom_color.unwrap_or_default().to_linear(),
             tint_factor,
@@ -307,7 +304,7 @@ pub struct InstancedWindAffectedMaterialKey {
 
 impl From<&InstancedWindAffectedMaterial> for InstancedWindAffectedMaterialKey {
     fn from(material: &InstancedWindAffectedMaterial) -> Self {
-        let wind_key: WindAffectedKey = (&material.options).into();
+        let wind_key = WindAffectedKey::new(&material.wind, &material.options);
         let material_key: InstancedMaterialKey = (&material.options).into();
 
         Self {

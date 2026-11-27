@@ -44,10 +44,8 @@ fn setup(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut instanced_materials: ResMut<Assets<InstancedWindAffectedMaterial>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    global_wind: Res<GlobalWind>,
     noise_texture: Res<WindTexture>,
 ) {
-    let wind = global_wind.current;
     let mesh_handle = meshes.add(create_triangle_with_foliage_uvs());
     let aabb = Aabb {
         center: Vec3A::new(0.25, 0.375, 0.0),
@@ -63,11 +61,6 @@ fn setup(
     ));
 
     let options = ScatterMaterialOptions {
-        // make it affected by wind
-        wind: WindOptions {
-            affected: true,
-            ..default()
-        },
         // can also tweak or test other individual settings here
         geometry: GeometryOptions {
             edge_correction_factor: 1.0,
@@ -112,10 +105,11 @@ fn setup(
         .clone()
         .to_linear();
     let material_handle = instanced_materials.add(InstancedWindAffectedMaterial {
-        // Only clone the wind here in this example, if you want wind updates to be synced to the materials,
-        // you need an update system.
-        current: wind,
-        previous: wind,
+        // make it affected by wind
+        wind: WindOptions {
+            affected: true,
+            ..default()
+        },
         aabb,
         options,
         noise_texture: (**noise_texture).clone(),

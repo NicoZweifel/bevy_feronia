@@ -29,12 +29,7 @@ pub trait ScatterMaterial: ScatterMaterialAsset {
         properties: &ScatterAssetProperties,
     ) -> Self;
 
-    fn update_material(
-        _material: &mut Self,
-        _current_wind: Wind,
-        _previous_wind: Wind,
-        _options: ScatterMaterialOptions,
-    ) {
+    fn update_material(_material: &mut Self, _wind: WindOptions, _options: ScatterMaterialOptions) {
     }
 
     fn component(material: Handle<Self>) -> impl Component;
@@ -181,11 +176,7 @@ impl ScatterMaterial for StandardMaterial {
 #[repr(C)]
 #[derive(ShaderType, Clone, Zeroable, Copy, Debug)]
 pub struct WindUniform {
-    pub direction: Vec2,
     pub strength: f32,
-    pub noise_scale: f32,
-    pub scroll_speed: f32,
-    pub micro_strength: f32,
     pub s_curve_speed: f32,
     pub s_curve_strength: f32,
     pub s_curve_frequency: f32,
@@ -196,20 +187,16 @@ pub struct WindUniform {
     pub aabb_max: Vec3,
 }
 
-impl From<&Wind> for WindUniform {
-    fn from(wind: &Wind) -> Self {
+impl From<&WindOptions> for WindUniform {
+    fn from(response: &WindOptions) -> Self {
         WindUniform {
-            direction: wind.direction,
-            strength: wind.strength,
-            noise_scale: wind.noise_scale,
-            scroll_speed: wind.scroll_speed,
-            micro_strength: wind.micro_strength,
-            s_curve_speed: wind.s_curve_speed,
-            s_curve_strength: wind.s_curve_strength,
-            s_curve_frequency: wind.s_curve_frequency,
-            bop_speed: wind.bop_speed,
-            bop_strength: wind.bop_strength,
-            twist_strength: wind.twist_strength,
+            strength: response.strength,
+            s_curve_speed: response.s_curve_speed,
+            s_curve_strength: response.s_curve_strength,
+            s_curve_frequency: response.s_curve_frequency,
+            bop_speed: response.bop_speed,
+            bop_strength: response.bop_strength,
+            twist_strength: response.twist_strength,
             aabb_max: Vec3::splat(1.),
             aabb_min: Vec3::splat(0.),
         }
@@ -238,8 +225,8 @@ bitflags! {
     }
 }
 
-impl From<&ScatterMaterialOptions> for WindAffectedKey {
-    fn from(options: &ScatterMaterialOptions) -> Self {
+impl WindAffectedKey {
+    pub fn new(wind: &WindOptions, options: &ScatterMaterialOptions) -> Self {
         let mut key = WindAffectedKey::empty();
 
         let NormalOptions {
@@ -250,7 +237,8 @@ impl From<&ScatterMaterialOptions> for WindAffectedKey {
         let WindOptions {
             affected,
             low_quality,
-        } = options.wind;
+            ..
+        } = *wind;
         let GeometryOptions {
             enable_billboarding,
             edge_correction_factor,

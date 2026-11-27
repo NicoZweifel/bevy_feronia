@@ -19,8 +19,8 @@ pub type ExtendedWindAffectedMaterial = ExtendedMaterial<StandardMaterial, WindA
 #[data(50, ExtendedWindAffectedMaterialUniform, binding_array(101))]
 #[bindless(index_table(range(50..53), binding(100)))]
 pub struct WindAffectedExtension {
-    pub current: Wind,
-    pub previous: Wind,
+    /// Whether and how this material reacts to wind.
+    pub wind: WindOptions,
 
     pub aabb: Aabb,
 
@@ -33,8 +33,7 @@ pub struct WindAffectedExtension {
 
 #[derive(Clone, ShaderType, Debug)]
 struct ExtendedWindAffectedMaterialUniform {
-    current: WindUniform,
-    previous: WindUniform,
+    wind: WindUniform,
     sss_scale: f32,
     sss_intensity: f32,
 }
@@ -48,8 +47,7 @@ impl<'a> From<&'a WindAffectedExtension> for ExtendedWindAffectedMaterialUniform
         } = extension.options.lighting.common;
 
         Self {
-            current: WindUniform::from(&extension.current).with_aabb(&extension.aabb),
-            previous: WindUniform::from(&extension.previous).with_aabb(&extension.aabb),
+            wind: WindUniform::from(&extension.wind).with_aabb(&extension.aabb),
             sss_intensity: subsurface_scattering_intensity,
             sss_scale: subsurface_scattering_scale,
         }
@@ -59,8 +57,7 @@ impl<'a> From<&'a WindAffectedExtension> for ExtendedWindAffectedMaterialUniform
 impl WindAffectedExtension {
     pub fn new(properties: &ScatterAssetProperties, noise_texture: Handle<Image>) -> Self {
         Self {
-            previous: properties.wind,
-            current: properties.wind,
+            wind: properties.wind,
             aabb: properties.aabb,
             options: properties.options.clone(),
             noise_texture,
@@ -231,7 +228,7 @@ impl MaterialExtension for WindAffectedExtension {
 
 impl From<&WindAffectedExtension> for ExtendedWindAffectedMaterialKey {
     fn from(material: &WindAffectedExtension) -> Self {
-        let wind_key: WindAffectedKey = (&material.options).into();
+        let wind_key = WindAffectedKey::new(&material.wind, &material.options);
         let material_key: ExtendedMaterialKey = (&material.options).into();
 
         Self {

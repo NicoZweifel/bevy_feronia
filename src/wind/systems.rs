@@ -11,53 +11,42 @@ use bevy_utils::default;
 
 pub fn update_materials<T>(
     mut materials: ResMut<Assets<T>>,
-    global_wind: Res<GlobalWind>,
     mut scatter_assets: ResMut<Assets<ScatterAsset<T>>>,
     q_layer: Query<
-        (&ScatterLayerOf, WindOptionData, MaterialOptionData),
+        (&ScatterLayerOf, MaterialOptionData),
         (With<ScatterLayer>, With<ScatterLayerType<T>>),
     >,
-    q_root: Query<(WindOptionData, MaterialOptionData), With<ScatterRoot>>,
+    q_root: Query<MaterialOptionData, With<ScatterRoot>>,
     scatter_asset_manager: Res<ScatterAssetManager<T>>,
 ) where
     T: ScatterMaterial,
 {
-    for (asset, (wind_data, material_options), (root_wind_data, root_material_options)) in
-        scatter_assets
-            .iter_mut()
-            .filter(|(_, asset)| !asset.properties.options.general.controlled)
-            .filter_map(|(id, asset)| {
-                let layer = scatter_asset_manager.asset_to_layer.get(&id)?;
+    for (asset, material_options, root_material_options) in scatter_assets
+        .iter_mut()
+        .filter(|(_, asset)| !asset.properties.options.general.controlled)
+        .filter_map(|(id, asset)| {
+            let layer = scatter_asset_manager.asset_to_layer.get(&id)?;
 
-                let (root, wind_data, material_options) = q_layer
-                    .get(*layer)
-                    .map_err(|e| {
-                        #[cfg(feature = "trace")]
-                        tracing::error!("ScatterLayer not found! {e}")
-                    })
-                    .ok()?;
+            let (root, material_options) = q_layer
+                .get(*layer)
+                .map_err(|e| {
+                    #[cfg(feature = "trace")]
+                    tracing::error!("ScatterLayer not found! {e}")
+                })
+                .ok()?;
 
-                let root_data = q_root
-                    .get(**root)
-                    .map_err(|e| {
-                        #[cfg(feature = "trace")]
-                        tracing::error!("ScatterRoot not found! {e}");
-                    })
-                    .ok()?;
+            let root_data = q_root
+                .get(**root)
+                .map_err(|e| {
+                    #[cfg(feature = "trace")]
+                    tracing::error!("ScatterRoot not found! {e}");
+                })
+                .ok()?;
 
-                Some((asset, (wind_data, material_options), root_data))
-            })
+            Some((asset, material_options, root_data))
+        })
     {
-        let wind = global_wind
-            .current
-            .multiply(root_wind_data)
-            .multiply(wind_data);
-
-        let prev_wind = global_wind
-            .previous
-            .multiply(root_wind_data)
-            .multiply(wind_data);
-
+        let wind = WindOptions::from_data(&root_material_options).with_data(&material_options);
         let options = ScatterMaterialOptions::from(root_material_options).with(material_options);
 
         asset.properties.wind = wind;
@@ -70,12 +59,7 @@ pub fn update_materials<T>(
                 continue;
             };
 
-            T::update_material(
-                &mut *material,
-                wind,
-                prev_wind,
-                asset.properties.options.clone(),
-            );
+            T::update_material(&mut *material, wind, asset.properties.options.clone());
         }
     }
 }

@@ -12,7 +12,6 @@ use example::*;
 #[derive(Resource, Reflect, Clone)]
 #[reflect(Resource, Clone)]
 struct InstancedMaterialExampleConfig {
-    wind: Wind,
     options: ScatterMaterialOptions,
 }
 

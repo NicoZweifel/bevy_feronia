@@ -46,18 +46,9 @@ impl ScatterMaterial for InstancedWindAffectedMaterial {
         Self::new(properties, noise_texture)
     }
 
-    fn update_material(
-        material: &mut Self,
-        current_wind: Wind,
-        previous_wind: Wind,
-        options: ScatterMaterialOptions,
-    ) {
-        if material.current != current_wind
-            || material.previous != previous_wind
-            || material.options != options
-        {
-            material.current = current_wind;
-            material.previous = previous_wind;
+    fn update_material(material: &mut Self, wind: WindOptions, options: ScatterMaterialOptions) {
+        if material.wind != wind || material.options != options {
+            material.wind = wind;
             material.disable_prepass = options.general.disable_prepass;
             material.options = options;
         }
