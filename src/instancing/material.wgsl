@@ -1,10 +1,9 @@
 #define_import_path bevy_feronia::instancing::material
 
-#import bevy_feronia::wind::Wind
+#import bevy_feronia::wind::WindUniform
 
 struct InstancedMaterial {
-    current: Wind,
-    previous: Wind,
+    wind: WindUniform,
     top_color: vec4<f32>,
     bottom_color: vec4<f32>,
     tint_factor: f32,

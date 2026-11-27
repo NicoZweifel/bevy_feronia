@@ -11,11 +11,10 @@
 #import bevy_pbr::utils::rand_f
 #import bevy_pbr::pbr_types::PbrInput,
 
-#import bevy_feronia::wind::Wind
 #import bevy_feronia::instancing::bindings::material_uniforms
-#import bevy_feronia::types::{SampledNoise, DisplacedVertex, InstanceInfo}
+#import bevy_feronia::wind::bindings::{resolve_wind, wind_no_indices}
+#import bevy_feronia::types::InstanceInfo
 #import bevy_feronia::displace::displace_vertex_and_calc_normal
-#import bevy_feronia::noise::sample_noise
 
 #import bevy_eidolon::render::utils
 #import bevy_eidolon::render::bindings::instance_uniforms
@@ -86,12 +85,18 @@ fn vertex(vertex: Vertex) -> VertexOutput {
                     * material_uniforms.static_bend_strength;
 #endif
 
-    let wind = material_uniforms.current;
-    let noise = sample_noise(instance, wind, vertex.position);
+    let wind = resolve_wind(
+        material_uniforms.wind,
+        wind_no_indices(),
+        instance.instance_position.xyz,
+        false,
+    );
+    let phase = unpack2x16unorm(vertex.i_seed);
+
 
     let displaced = displace_vertex_and_calc_normal(
         wind,
-        noise,
+        phase,
         vertex.position,
         instance,
 #ifdef STATIC_BEND

@@ -4,7 +4,6 @@ use bevy_eidolon::prelude::*;
 use bevy_asset::Handle;
 use bevy_camera::primitives::Aabb;
 use bevy_ecs::prelude::*;
-use bevy_image::Image;
 use bevy_math::{EulerRot, Vec3};
 use bevy_mesh::Mesh3d;
 use bevy_pbr::StandardMaterial;
@@ -40,10 +39,9 @@ struct GroupData {
 impl ScatterMaterial for InstancedWindAffectedMaterial {
     fn create_material(
         _base: Option<StandardMaterial>,
-        noise_texture: Handle<Image>,
         properties: &ScatterAssetProperties,
     ) -> Self {
-        Self::new(properties, noise_texture)
+        Self::new(properties)
     }
 
     fn update_material(material: &mut Self, wind: WindOptions, options: ScatterMaterialOptions) {

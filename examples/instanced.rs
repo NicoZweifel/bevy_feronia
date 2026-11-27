@@ -34,8 +34,7 @@ fn main() -> AppExit {
             WindPlugin,
             InstancedWindAffectedPlugin,
         ))
-        // Need to wait for the wind noise texture.
-        .add_systems(Startup, setup.after(WindSetup))
+        .add_systems(Startup, setup)
         .run()
 }
 
@@ -44,7 +43,6 @@ fn setup(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut instanced_materials: ResMut<Assets<InstancedWindAffectedMaterial>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    noise_texture: Res<WindTexture>,
 ) {
     let mesh_handle = meshes.add(create_triangle_with_foliage_uvs());
     let aabb = Aabb {
@@ -112,8 +110,8 @@ fn setup(
         },
         aabb,
         options,
-        noise_texture: (**noise_texture).clone(),
-        disable_prepass: false,
+        // Wind buffer handles default to the shared wind volume.
+        ..default()
     });
 
     const SIZE: i32 = 10;
