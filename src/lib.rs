@@ -216,6 +216,8 @@
 //! - Allow physics-based and other entities to impact the displacement/wind.
 //! - Make use of compute shaders (Allow scattering on CPU and GPU, improve culling).
 //! - Allow for multiple `ScatterRoots` when baking height maps.
+#![recursion_limit = "256"]
+
 pub mod asset;
 pub mod backend;
 pub mod chunking;

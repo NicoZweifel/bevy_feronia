@@ -12,6 +12,7 @@ use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy_render::storage::ShaderBuffer;
 use bevy_transform::components::GlobalTransform;
 use bevy_utils::default;
+use half::f16;
 
 pub fn update_materials<T>(
     mut materials: ResMut<Assets<T>>,
@@ -71,7 +72,7 @@ pub fn update_materials<T>(
 /// Sets up a Wind texture with Toroidal mapping for seamless 2D noise.
 pub(super) fn setup_wind_texture(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     let texture_size = 512;
-    let mut image_buffer = Vec::with_capacity((texture_size * texture_size * 4 * 4) as usize);
+    let mut image_buffer = Vec::with_capacity((texture_size * texture_size * 2 * 2) as usize);
 
     let macro_perlin = Perlin::new(1);
     let micro_perlin = Perlin::new(2);
@@ -112,13 +113,8 @@ pub(super) fn setup_wind_texture(mut commands: Commands, mut images: ResMut<Asse
             let macro_val = (macro_noise_value * 0.5 + 0.5) as f32;
             let micro_val = (micro_noise_value * 0.5 + 0.5) as f32;
 
-            let sine_val = (u * 4.0 * PI).sin() * 0.5 + 0.5;
-            let cos_val = (u * 8.0 * PI).cos() * 0.5 + 0.5;
-
-            image_buffer.extend_from_slice(&macro_val.to_le_bytes());
-            image_buffer.extend_from_slice(&micro_val.to_le_bytes());
-            image_buffer.extend_from_slice(&(sine_val as f32).to_le_bytes());
-            image_buffer.extend_from_slice(&(cos_val as f32).to_le_bytes());
+            image_buffer.extend_from_slice(&f16::from_f32(macro_val).to_le_bytes());
+            image_buffer.extend_from_slice(&f16::from_f32(micro_val).to_le_bytes());
         }
     }
 
@@ -130,8 +126,8 @@ pub(super) fn setup_wind_texture(mut commands: Commands, mut images: ResMut<Asse
         },
         TextureDimension::D2,
         image_buffer,
-        TextureFormat::Rgba32Float,
-        default(),
+        TextureFormat::Rg16Float,
+        RenderAssetUsages::RENDER_WORLD,
     );
 
     let sampler_descriptor = ImageSampler::Descriptor(ImageSamplerDescriptor {

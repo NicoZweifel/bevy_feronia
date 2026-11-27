@@ -1,11 +1,17 @@
+use super::render::*;
 use super::systems::*;
 use crate::prelude::*;
 
 use bevy_app::{App, Plugin, PostUpdate, Startup, Update};
-use bevy_asset::Assets;
+use bevy_asset::{Assets, embedded_asset};
 use bevy_ecs::prelude::*;
 use bevy_pbr::StandardMaterial;
-use bevy_shader::load_shader_library;
+use bevy_render::{
+    GpuResourceAppExt, Render, RenderApp, RenderStartup, RenderSystems,
+    extract_resource::ExtractResourcePlugin,
+    renderer::{RenderGraph, RenderGraphSystems},
+};
+use bevy_shader::{ShaderDefVal, ShaderSettings, load_shader_library};
 use bevy_transform::TransformSystems;
 use std::fmt::Debug;
 use std::marker::PhantomData;
@@ -23,8 +29,16 @@ impl Plugin for WindPlugin {
         load_shader_library!(app, "wind.wgsl");
         load_shader_library!(app, "bindings.wgsl");
         load_shader_library!(app, "noise.wgsl");
+        load_shader_library!(app, "volume.wgsl", |settings| *settings = ShaderSettings {
+            shader_defs: vec![ShaderDefVal::UInt(
+                "WIND_PAGE_SHIFT".into(),
+                WIND_PAGE_SHIFT
+            )],
+        });
         load_shader_library!(app, "displace.wgsl");
         load_shader_library!(app, "forward_sss_io.wgsl");
+
+        embedded_asset!(app, "volume_compute.wgsl");
 
         app.register_type::<GlobalAmbientWind>()
             .register_type::<WindFocusSettings>()
@@ -44,6 +58,46 @@ impl Plugin for WindPlugin {
                 update_wind_chunks
                     .after(TransformSystems::Propagate)
                     .run_if(resource_exists::<WindChunks>),
+            );
+    }
+
+    fn finish(&self, app: &mut App) {
+        if app.get_sub_app(RenderApp).is_none() {
+            return;
+        }
+
+        app.add_plugins((
+            ExtractResourcePlugin::<GlobalAmbientWind>::default(),
+            ExtractResourcePlugin::<WindVolume>::default(),
+            ExtractResourcePlugin::<WindNoiseTexture>::default(),
+            ExtractResourcePlugin::<WindChunks>::default(),
+        ));
+
+        let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
+            return;
+        };
+
+        render_app
+            .init_gpu_resource::<WindVolumeMeta>()
+            .init_gpu_resource::<WindPagesGpu>()
+            .add_systems(RenderStartup, init_wind_volume_pipeline)
+            .add_systems(
+                Render,
+                (
+                    prepare_wind_volume_uniform.in_set(RenderSystems::PrepareResources),
+                    prepare_wind_pages.in_set(RenderSystems::PrepareResources),
+                    prepare_wind_volume_bind_group.in_set(RenderSystems::PrepareBindGroups),
+                )
+                    .run_if(resource_exists::<WindVolume>.and_then(resource_exists::<WindChunks>)),
+            )
+            .add_systems(
+                RenderGraph,
+                dispatch_wind_volume
+                    .in_set(RenderGraphSystems::Begin)
+                    .run_if(
+                        resource_exists::<WindVolumePipeline>
+                            .and_then(resource_exists::<WindVolumeBindGroup>),
+                    ),
             );
     }
 }

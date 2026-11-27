@@ -289,8 +289,9 @@ impl WindChunks {
 }
 
 /// An ambient wind that affects the entire scene, analogous to
-/// [`GlobalAmbientLight`](bevy_light::GlobalAmbientLight).
-#[derive(Resource, Debug, Clone, Copy, Reflect, PartialEq)]
+/// [`GlobalAmbientLight`](bevy_light::GlobalAmbientLight). Baked into the
+/// [`WindVolume`] by the compute pass.
+#[derive(Resource, Debug, Clone, Copy, Reflect, PartialEq, ExtractResource)]
 #[reflect(Resource)]
 pub struct GlobalAmbientWind {
     /// Horizontal direction the wind blows toward: `x` is world x, `y` is world z.

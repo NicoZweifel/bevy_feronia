@@ -20,6 +20,11 @@ struct WindMaterialUniform {
     wind: Wind,
 };
 
+// The page pool: `xz` wind velocity (m/s) per texel, as two f16 (`pack2x16float`).
+struct WindFieldPages {
+    texels: array<u32>,
+};
+
 struct BindlessWindIndices {
     material: u32,
     noise_texture: u32,
