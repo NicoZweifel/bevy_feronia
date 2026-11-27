@@ -12,7 +12,7 @@ use std::marker::PhantomData;
 
 pub struct WindPlugin;
 
-/// `Startup` set in which the wind resources ([`WindTexture`], [`WindVolume`],
+/// `Startup` set in which the wind resources ([`WindNoiseTexture`], [`WindVolume`],
 /// [`WindChunks`]) are created. Order against it to read them.
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct WindSetup;
@@ -34,7 +34,7 @@ impl Plugin for WindPlugin {
             .configure_sets(Startup, WindSetup)
             .add_systems(
                 Startup,
-                (setup_wind_texture, setup_wind_volume)
+                (setup_wind_texture, setup_wind_volume, setup_wind_globals)
                     .chain()
                     .in_set(WindSetup),
             )

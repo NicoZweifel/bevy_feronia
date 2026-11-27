@@ -211,6 +211,71 @@ impl WindUniform {
     }
 }
 
+/// Wind values that are the same for every wind-affected material: where the
+/// resident chunks are, what to read outside them, and the response baseline.
+#[derive(Clone, Copy, Debug, Default, ShaderType)]
+pub struct WindGlobals {
+    /// The region's lowest-corner chunk (smallest x, y, z); the page table
+    /// starts here.
+    pub region_origin: IVec3,
+    /// Extent of the page table, in chunks.
+    pub region_size: UVec3,
+    /// Reciprocal of a texel's world-space size, for world → texel mapping.
+    pub inv_texel_size: f32,
+    /// Wind read where no chunk is resident (m/s): the ambient direction at the
+    /// field's typical speed.
+    pub ambient_velocity: Vec2,
+    /// Wind speed at which the prefab response properties apply unscaled;
+    /// faster local wind scales them up, slower scales them down.
+    pub reference_speed: f32,
+}
+
+impl WindGlobals {
+    pub fn new(
+        volume: &WindVolume,
+        chunks: &WindChunks,
+        ambient: &GlobalAmbientWind,
+        noise: &WindNoiseTexture,
+    ) -> Self {
+        // Gusts average to ~0 inside the field, so fall back to its typical
+        // speed, not the full ambient strength.
+        let velocity = ambient.unit_direction() * noise.typical_speed(ambient);
+        Self {
+            region_origin: chunks.region_origin,
+            region_size: chunks.region_size,
+            inv_texel_size: 1.0 / volume.texel_size,
+            ambient_velocity: velocity,
+            // The `NORMAL` preset is the tuning baseline.
+            reference_speed: GlobalAmbientWind::NORMAL.strength,
+        }
+    }
+}
+
+/// The contents of [`WIND_GLOBALS_HANDLE`]: [`WindGlobals`] followed by the
+/// page table of [`WindChunks`]. Shared through a single
+/// [`ShaderBuffer`](bevy_render::storage::ShaderBuffer)
+/// written in place, so streaming chunks never dirties a material asset.
+#[derive(Clone, Debug, ShaderType)]
+pub struct WindGlobalsData {
+    pub globals: WindGlobals,
+    #[shader(size(runtime))]
+    pub table: Vec<u32>,
+}
+
+impl WindGlobalsData {
+    pub fn new(
+        volume: &WindVolume,
+        chunks: &WindChunks,
+        ambient: &GlobalAmbientWind,
+        noise: &WindNoiseTexture,
+    ) -> Self {
+        Self {
+            globals: WindGlobals::new(volume, chunks, ambient, noise),
+            table: chunks.table.clone(),
+        }
+    }
+}
+
 bitflags! {
     #[repr(C)]
     #[derive(Clone, Copy, PartialEq, Eq, Hash, Pod, Zeroable)]

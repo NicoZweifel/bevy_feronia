@@ -1,6 +1,5 @@
 use bevy_asset::{Handle, uuid_handle};
 use bevy_camera::primitives::Aabb;
-use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::prelude::*;
 use bevy_image::Image;
 use bevy_math::{IVec3, UVec3, Vec2, Vec3, Vec3A};
@@ -9,8 +8,25 @@ use bevy_render::extract_resource::ExtractResource;
 use bevy_render::storage::ShaderBuffer;
 use half::f16;
 
-#[derive(Resource, Deref, DerefMut, Clone)]
-pub struct WindTexture(pub Handle<Image>);
+/// Tileable 2D gust noise that the compute pass samples. Red holds large gusts,
+/// green small flutter; both are stored as 0..1 and remapped to -1..1 when read.
+#[derive(Resource, Clone, ExtractResource)]
+pub struct WindNoiseTexture {
+    pub image: Handle<Image>,
+    /// Root-mean-square of the signed macro gust over the whole texture.
+    pub macro_rms: f32,
+    /// Root-mean-square of the signed micro flutter over the whole texture.
+    pub micro_rms: f32,
+}
+impl WindNoiseTexture {
+    /// RMS wind speed the compute pass produces for `ambient`. Must match the
+    /// gust formula in `volume_compute.wgsl`.
+    pub fn typical_speed(&self, ambient: &GlobalAmbientWind) -> f32 {
+        let macro_speed = ambient.strength * self.macro_rms;
+        let micro_speed = ambient.micro_strength * self.micro_rms;
+        (macro_speed * macro_speed + micro_speed * micro_speed).sqrt()
+    }
+}
 
 /// `log2` of [`WIND_VOLUME_RESOLUTION`].
 pub const WIND_PAGE_SHIFT: u32 = 4;
@@ -35,6 +51,10 @@ pub const WIND_FIELD_HANDLE: Handle<ShaderBuffer> =
 /// Last frame's wind page pool, sampled by the motion-vector prepass.
 pub const WIND_FIELD_PREVIOUS_HANDLE: Handle<ShaderBuffer> =
     uuid_handle!("4452520b-3655-4d6d-a55d-03a678da0a38");
+
+/// The shared [`WindGlobalsData`] buffer every wind-affected material binds.
+pub const WIND_GLOBALS_HANDLE: Handle<ShaderBuffer> =
+    uuid_handle!("c4f67e34-8540-4d11-8769-0c4167975ed1");
 
 /// The world-aligned 3D wind-velocity field, streamed in chunks.
 ///
@@ -320,6 +340,13 @@ impl GlobalAmbientWind {
         micro_strength: 0.3,
         ..Self::NORMAL
     };
+
+    /// [`Self::direction`] normalized, so its length can't scale the wind.
+    /// A zero direction falls back to +x rather than silently disabling wind;
+    /// use [`Self::strength`] for that.
+    pub fn unit_direction(&self) -> Vec2 {
+        self.direction.normalize_or(Vec2::X)
+    }
 }
 
 impl Default for GlobalAmbientWind {

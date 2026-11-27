@@ -79,6 +79,10 @@ pub(super) fn setup_wind_texture(mut commands: Commands, mut images: ResMut<Asse
     let macro_scale = 5.0 / (2.0 * PI);
     let micro_scale = 20.0 / (2.0 * PI);
 
+    // Sums of squares of the signed octaves, for the fallback wind speed.
+    let mut macro_sq = 0.0_f64;
+    let mut micro_sq = 0.0_f64;
+
     for y in 0..texture_size {
         for x in 0..texture_size {
             let u = x as f64 / texture_size as f64;
@@ -100,6 +104,9 @@ pub(super) fn setup_wind_texture(mut commands: Commands, mut images: ResMut<Asse
             let mw = (v * 2.0 * PI).sin() * micro_scale;
 
             let micro_noise_value = micro_perlin.get([mx, my, mz, mw]);
+
+            macro_sq += macro_noise_value * macro_noise_value;
+            micro_sq += micro_noise_value * micro_noise_value;
 
             // normalize
             let macro_val = (macro_noise_value * 0.5 + 0.5) as f32;
@@ -140,7 +147,12 @@ pub(super) fn setup_wind_texture(mut commands: Commands, mut images: ResMut<Asse
     wind_image.sampler = sampler_descriptor;
 
     let handle = images.add(wind_image);
-    commands.insert_resource(WindTexture(handle));
+    let texel_count = f64::from(texture_size * texture_size);
+    commands.insert_resource(WindNoiseTexture {
+        image: handle,
+        macro_rms: (macro_sq / texel_count).sqrt() as f32,
+        micro_rms: (micro_sq / texel_count).sqrt() as f32,
+    });
 }
 
 /// Creates the [`WindVolume`] page pools and [`WindChunks`], sized from [`WindFocusSettings`].
@@ -157,6 +169,22 @@ pub(super) fn setup_wind_volume(
 
     commands.insert_resource(WindVolume { texel_size: 1.0 });
     commands.insert_resource(WindChunks::new(&settings));
+}
+
+/// Creates the shared [`WindGlobalsData`] buffer at [`WIND_GLOBALS_HANDLE`]. Its
+/// contents are rewritten in the render world each frame; this only sizes it
+/// and gives it a valid initial state.
+pub(super) fn setup_wind_globals(
+    mut buffers: ResMut<Assets<ShaderBuffer>>,
+    volume: Res<WindVolume>,
+    chunks: Res<WindChunks>,
+    wind: Res<GlobalAmbientWind>,
+    noise: Res<WindNoiseTexture>,
+) {
+    let data = WindGlobalsData::new(&volume, &chunks, &wind, &noise);
+    buffers
+        .insert(&WIND_GLOBALS_HANDLE, ShaderBuffer::from(data))
+        .unwrap();
 }
 
 /// Streams chunks around the [`WindFocus`] (or the first active 3D camera):
