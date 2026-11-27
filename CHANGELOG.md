@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `WindVolume`: a 3D wind field streamed in 16³ chunks around a `WindFocus` (or the first 3D camera) and filled each frame by a compute pass. Wind-affected materials sample it instead of the noise texture.
+- `WindFocusSettings`: how many chunks around the focus are resident. Insert it before `WindSetup` runs.
+- `WindCulling`: put on a camera to skip simulating chunks it can't see.
+
+### Changed
+
+- Renamed `GlobalWind` to `GlobalAmbientWind` and `WindTextureSetup` to `WindSetup`.
+- `GlobalAmbientWind` holds the ambient wind fields directly (direction, strength, gusts).
+- `WindPreset` is replaced by `GlobalAmbientWind::{NONE, MILD, NORMAL, STRONG, STORM}`.
+- Per-prefab wind tuning moved from `Wind` to `WindOptions`, which lives on the wind-affected materials instead of `ScatterMaterialOptions`.
+- Wind-affected materials no longer carry `current`/`previous` wind or a noise texture; their wind buffers default to the shared volume, so `..default()` is enough.
+- Secondary motion (S-curve, bop, twist) scales with the local wind speed.
+- The bindless extended material needs `BUFFER_BINDING_ARRAY`; without it, it falls back to non-bindless.
+
+### Removed
+
+- `Wind` (split into `GlobalAmbientWind` fields and `WindOptions`), `GlobalWind::{current, previous, preset}`, `sync_wind_preset` and `cycle_wind_history`.
+- `MicroStrength` and per-prefab `micro_strength`; flutter comes from `GlobalAmbientWind::micro_strength`.
+- The unused `WindConfig` component.
+
 ## [0.8.3](https://github.com/NicoZweifel/bevy_feronia/compare/v0.8.2...v0.8.3) - 2026-06-03
 
 ### Fixed
