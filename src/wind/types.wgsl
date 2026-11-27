@@ -1,11 +1,5 @@
 #define_import_path bevy_feronia::types
 
-struct SampledNoise {
-    macro_noise: f32,
-    micro_noise: f32,
-    phase_noise: vec2<f32>,
-};
-
 struct DisplacedVertex {
     world_position: vec4<f32>,
     world_normal: vec3<f32>,

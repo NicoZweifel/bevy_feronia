@@ -9,9 +9,8 @@
 
 #import bevy_pbr::mesh_view_bindings::view
 
-#import bevy_feronia::types::{SampledNoise, DisplacedVertex, InstanceInfo}
+#import bevy_feronia::types::{DisplacedVertex, InstanceInfo}
 #import bevy_feronia::wind::Wind
-#import bevy_feronia::noise::sample_noise
 
 struct CurveResult {
     local_pos: vec3<f32>,
@@ -23,7 +22,7 @@ struct CurveResult {
 
 fn displace_vertex_position(
     wind: Wind,
-    noise: SampledNoise,
+    phase: vec2<f32>,
     vertex_pos: vec3<f32>,
     instance: InstanceInfo,
 #ifdef STATIC_BEND
@@ -35,7 +34,7 @@ fn displace_vertex_position(
     let curve_data = calc_macro_curve(
         vertex_pos,
         wind,
-        noise,
+        phase,
         instance,
     #ifdef STATIC_BEND
         static_bend,
@@ -44,12 +43,12 @@ fn displace_vertex_position(
     #endif
     );
 
-    let final_local_pos = apply_micro_details(
+    let final_local_pos = apply_secondary_motion(
         curve_data.local_pos,
         curve_data,
         wind,
         instance,
-        noise
+        phase
     );
 
     var world_pos = (instance.world_from_local * vec4<f32>(final_local_pos, 1.0)).xyz;
@@ -68,7 +67,7 @@ fn displace_vertex_position(
 
 fn displace_vertex_and_calc_normal(
     wind: Wind,
-    noise: SampledNoise,
+    phase: vec2<f32>,
     vertex_pos: vec3<f32>,
     instance: InstanceInfo,
 #ifdef STATIC_BEND
@@ -92,7 +91,7 @@ fn displace_vertex_and_calc_normal(
     let curve_data = calc_macro_curve(
         vertex_pos,
         wind,
-        noise,
+        phase,
         instance,
     #ifdef STATIC_BEND
         static_bend,
@@ -102,12 +101,12 @@ fn displace_vertex_and_calc_normal(
     );
 
     // Micro, i.e., s-curve, bop
-    let final_local_pos = apply_micro_details(
+    let final_local_pos = apply_secondary_motion(
         curve_data.local_pos,
         curve_data,
         wind,
         instance,
-        noise
+        phase
     );
 
     result.world_position = instance.world_from_local * vec4<f32>(final_local_pos, 1.0);
@@ -232,27 +231,25 @@ fn displace_vertex_and_calc_normal(
 
     // Sample Neighbor along Tangent
     let neighbor_tangent_origin = vertex_pos + local_tangent * sample_offset;
-    let noise_tangent = sample_noise(instance, wind, neighbor_tangent_origin);
-    let curve_tangent = calc_macro_curve(neighbor_tangent_origin, wind, noise_tangent, instance,
+    let curve_tangent = calc_macro_curve(neighbor_tangent_origin, wind, phase, instance,
         #ifdef STATIC_BEND
         static_bend,
         static_bend_control_point,
         static_bend_min_max
         #endif
     );
-    let neighbor_tangent_displaced = apply_micro_details(curve_tangent.local_pos, curve_tangent, wind, instance, noise_tangent);
+    let neighbor_tangent_displaced = apply_secondary_motion(curve_tangent.local_pos, curve_tangent, wind, instance, phase);
 
     // Sample Neighbor along Bitangent
     let neighbor_bitangent_origin = vertex_pos + local_bitangent * sample_offset;
-    let noise_bitangent = sample_noise(instance, wind, neighbor_bitangent_origin);
-    let curve_bitangent = calc_macro_curve(neighbor_bitangent_origin, wind, noise_bitangent, instance,
+    let curve_bitangent = calc_macro_curve(neighbor_bitangent_origin, wind, phase, instance,
         #ifdef STATIC_BEND
         static_bend,
         static_bend_control_point,
         static_bend_min_max
         #endif
     );
-    let neighbor_bitangent_displaced = apply_micro_details(curve_bitangent.local_pos, curve_bitangent, wind, instance, noise_bitangent);
+    let neighbor_bitangent_displaced = apply_secondary_motion(curve_bitangent.local_pos, curve_bitangent, wind, instance, phase);
 
     // Deltas
     let delta_tangent = neighbor_tangent_displaced - base_displaced_pos;
@@ -312,7 +309,7 @@ fn displace_vertex_and_calc_normal(
 fn calc_macro_curve(
     local_pos: vec3<f32>,
     wind: Wind,
-    noise: SampledNoise,
+    phase: vec2<f32>,
     instance: InstanceInfo,
 #ifdef STATIC_BEND
     static_bend: vec2<f32>,
@@ -426,8 +423,9 @@ fn calc_macro_curve(
     #ifdef WIND_AFFECTED
         let forward_dir = result.local_wind_dir;
 
-        let macro_noise = noise.macro_noise * 2.0 - 1.0;
-        let wind_strength = macro_noise * wind.strength;
+        // Already signed: the volume bakes the gust and `wind_from_volume`
+        // recovers its sign.
+        let wind_strength = wind.strength;
         let h = result.height_factor;
 
         let macro_wind_offset = forward_dir * (wind_strength * h * h);
@@ -437,7 +435,7 @@ fn calc_macro_curve(
         final_tangent += wind_derivative;
 
         #ifndef BILLBOARDING
-            result.twist = macro_noise * wind.twist_strength * height_progress;
+            result.twist = wind.twist_strength * height_progress;
         #endif
     #endif
 
@@ -446,12 +444,12 @@ fn calc_macro_curve(
     return result;
 }
 
-fn apply_micro_details(
+fn apply_secondary_motion(
     pos: vec3<f32>,
     curve_data: CurveResult,
     wind: Wind,
     instance: InstanceInfo,
-    noise: SampledNoise
+    phase: vec2<f32>
 ) -> vec3<f32> {
     var final_pos = pos;
 
@@ -461,12 +459,8 @@ fn apply_micro_details(
     let up_dir = vec3<f32>(0.0, 1.0, 0.0);
     let right_dir = normalize(cross(forward_dir, up_dir));
 
-    // Micro
-    let micro_noise = noise.micro_noise * 2.0 - 1.0;
-    let micro = forward_dir * (micro_noise * wind.micro_strength * curve_data.height_factor);
-
     // S-Curve
-    let s_curve_seed = noise.phase_noise.x * 6.28;
+    let s_curve_seed = phase.x * 6.28;
     let s_curve_lag = curve_data.height_factor * wind.s_curve_frequency;
     let s_curve_input = instance.wrapped_time * wind.s_curve_speed + s_curve_seed + s_curve_lag;
 
@@ -478,13 +472,13 @@ fn apply_micro_details(
                  * curve_data.height_factor;
 
     // Bop
-    let bop_seed = noise.phase_noise.y * 6.28;
+    let bop_seed = phase.y * 6.28;
     let bop_input = instance.wrapped_time * wind.bop_speed + bop_seed + s_curve_lag;
     let bop_val = sin(bop_input);
 
     let bop = vec3<f32>(0.0, bop_val * wind.bop_strength * curve_data.height_factor, 0.0);
 
-    final_pos += micro + s_curve + bop;
+    final_pos += s_curve + bop;
 #endif
 #endif
 

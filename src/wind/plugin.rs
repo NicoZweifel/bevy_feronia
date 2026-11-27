@@ -28,7 +28,6 @@ impl Plugin for WindPlugin {
         load_shader_library!(app, "types.wgsl");
         load_shader_library!(app, "wind.wgsl");
         load_shader_library!(app, "bindings.wgsl");
-        load_shader_library!(app, "noise.wgsl");
         load_shader_library!(app, "volume.wgsl", |settings| *settings = ShaderSettings {
             shader_defs: vec![ShaderDefVal::UInt(
                 "WIND_PAGE_SHIFT".into(),

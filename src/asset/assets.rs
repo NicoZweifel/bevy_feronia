@@ -228,15 +228,12 @@ impl ScatterAssetPartEntity<StandardMaterial> {
         self,
         materials_in: &Assets<StandardMaterial>,
         materials_out: &mut Assets<T>,
-        wind_noise_texture: &WindTexture,
     ) -> ScatterAssetPartEntity<T> {
         ScatterAssetPartEntity {
             entity: self.entity,
-            part: self.part.into_scatter_material_part(
-                materials_in,
-                materials_out,
-                wind_noise_texture,
-            ),
+            part: self
+                .part
+                .into_scatter_material_part(materials_in, materials_out),
         }
     }
 }
@@ -246,7 +243,6 @@ impl ScatterAssetPart<StandardMaterial> {
         self,
         materials_in: &Assets<StandardMaterial>,
         materials_out: &mut Assets<T>,
-        wind_noise_texture: &WindTexture,
     ) -> ScatterAssetPart<T> {
         let ScatterAssetPart {
             h_material,
@@ -267,8 +263,7 @@ impl ScatterAssetPart<StandardMaterial> {
             })
         }
 
-        let material =
-            T::create_material(source_material, wind_noise_texture.0.clone(), &properties);
+        let material = T::create_material(source_material, &properties);
 
         let h_material = materials_out.add(material);
 

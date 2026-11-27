@@ -5,7 +5,6 @@ use bevy_asset::{Asset, Handle};
 use bevy_camera::prelude::Visibility;
 use bevy_camera::primitives::Aabb;
 use bevy_ecs::prelude::*;
-use bevy_image::Image;
 use bevy_math::*;
 use bevy_mesh::Mesh3d;
 use bevy_pbr::{Material, MeshMaterial3d, StandardMaterial};
@@ -23,11 +22,8 @@ pub trait ScatterMaterialAsset: Asset + Clone + Default + Debug {}
 impl<T> ScatterMaterialAsset for T where T: Asset + Clone + Default + Debug {}
 
 pub trait ScatterMaterial: ScatterMaterialAsset {
-    fn create_material(
-        base: Option<StandardMaterial>,
-        noise_texture: Handle<Image>,
-        properties: &ScatterAssetProperties,
-    ) -> Self;
+    fn create_material(base: Option<StandardMaterial>, properties: &ScatterAssetProperties)
+    -> Self;
 
     fn update_material(_material: &mut Self, _wind: WindOptions, _options: ScatterMaterialOptions) {
     }
@@ -158,7 +154,6 @@ where
 impl ScatterMaterial for StandardMaterial {
     fn create_material(
         base: Option<StandardMaterial>,
-        _noise_texture: Handle<Image>,
         _properties: &ScatterAssetProperties,
     ) -> StandardMaterial {
         base.unwrap_or_default()
@@ -173,6 +168,11 @@ impl ScatterMaterial for StandardMaterial {
     }
 }
 
+/// GPU properties for materials that sample the [`WindVolume`].
+///
+/// The wind half of [`ScatterMaterialOptions`], plus the AABB. The wind field
+/// itself (direction, magnitude) comes from the [`WindVolume`]; `strength` is a
+/// multiplier over the sampled magnitude.
 #[repr(C)]
 #[derive(ShaderType, Clone, Zeroable, Copy, Debug)]
 pub struct WindUniform {
