@@ -6,8 +6,10 @@ use std::f64::consts::PI;
 use bevy_asset::Assets;
 use bevy_asset::RenderAssetUsages;
 use bevy_camera::prelude::{Camera, Camera3d};
+use bevy_camera::primitives::Frustum;
 use bevy_ecs::prelude::*;
 use bevy_image::*;
+use bevy_math::IVec3;
 use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy_render::storage::ShaderBuffer;
 use bevy_transform::components::GlobalTransform;
@@ -183,31 +185,52 @@ pub(super) fn setup_wind_globals(
         .unwrap();
 }
 
-/// Streams chunks around the [`WindFocus`] (or the first active 3D camera):
-/// allocates pages for chunks coming within reach and frees the ones that left
-/// the region.
+/// Streams chunks around the [`WindFocus`] (or the first active 3D camera).
+/// When every active camera has [`WindCulling`], chunks none of them see get
+/// no page.
 pub fn update_wind_chunks(
     mut chunks: ResMut<WindChunks>,
     volume: Res<WindVolume>,
     q_focus: Query<&GlobalTransform, With<WindFocus>>,
-    q_cameras: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
+    q_cameras: Query<(&Camera, &GlobalTransform, &Frustum, Option<&WindCulling>), With<Camera3d>>,
 ) {
-    let active = || q_cameras.iter().filter(|(camera, ..)| camera.is_active);
+    let mut first_camera = None;
+    let mut frustums = Vec::new();
+    let mut cull = true;
+    for (camera, transform, frustum, culling) in &q_cameras {
+        if !camera.is_active {
+            continue;
+        }
+        first_camera.get_or_insert(transform);
+        match culling {
+            Some(culling) => frustums.push((frustum, culling.margin)),
+            // This camera sees everything, so nothing can be culled.
+            None => cull = false,
+        }
+    }
+    let cull = cull && !frustums.is_empty();
 
-    let Some(focus) = q_focus
-        .iter()
-        .next()
-        .or_else(|| active().next().map(|(_, transform, ..)| transform))
-    else {
+    let Some(focus) = q_focus.iter().next().or(first_camera) else {
         return;
     };
 
+    let in_view = |chunk: IVec3, extra_margin: f32| {
+        !cull
+            || frustums.iter().any(|(frustum, margin)| {
+                let aabb = volume.chunk_aabb(chunk, margin + extra_margin);
+                frustum.intersects_obb_identity(&aabb)
+            })
+    };
+    // Kept until half a chunk out of view, so a frustum edge doesn't thrash it.
+    let keep_margin = volume.chunk_size() / 2.0;
+
     let focus_chunk = volume.chunk_of(focus.translation());
     // Avoid flagging the resource changed (and re-extracting it) every frame.
-    if chunks
-        .bypass_change_detection()
-        .update(focus_chunk, |_| true, |_| true)
-    {
+    if chunks.bypass_change_detection().update(
+        focus_chunk,
+        |chunk| in_view(chunk, 0.0),
+        |chunk| in_view(chunk, keep_margin),
+    ) {
         chunks.set_changed();
     }
 }

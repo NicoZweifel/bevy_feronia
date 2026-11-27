@@ -4,6 +4,7 @@ use crate::prelude::*;
 
 use bevy_app::{App, Plugin, PostUpdate, Startup, Update};
 use bevy_asset::{Assets, embedded_asset};
+use bevy_camera::visibility::VisibilitySystems;
 use bevy_ecs::prelude::*;
 use bevy_pbr::StandardMaterial;
 use bevy_render::{
@@ -42,6 +43,7 @@ impl Plugin for WindPlugin {
         app.register_type::<GlobalAmbientWind>()
             .register_type::<WindFocusSettings>()
             .register_type::<WindFocus>()
+            .register_type::<WindCulling>()
             .init_resource::<GlobalAmbientWind>()
             .init_resource::<WindFocusSettings>()
             .configure_sets(Startup, WindSetup)
@@ -51,11 +53,12 @@ impl Plugin for WindPlugin {
                     .chain()
                     .in_set(WindSetup),
             )
-            // After transforms update, so the focus is this frame's.
+            // After this frame's transforms and camera frustums are updated.
             .add_systems(
                 PostUpdate,
                 update_wind_chunks
                     .after(TransformSystems::Propagate)
+                    .after(VisibilitySystems::UpdateFrusta)
                     .run_if(resource_exists::<WindChunks>),
             );
     }

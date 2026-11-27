@@ -17,6 +17,24 @@ pub struct WindAffected;
 #[reflect(Component, Clone)]
 pub struct WindFocus;
 
+/// Put on a camera to skip simulating wind chunks outside its view frustum.
+///
+/// Out-of-view geometry that casts shadows into view reads the steady ambient
+/// wind; widen [`margin`](Self::margin) if that shows.
+#[derive(Component, Reflect, Clone, Copy, Debug)]
+#[reflect(Component, Clone)]
+pub struct WindCulling {
+    /// Extra distance around the view frustum, in meters, within which chunks
+    /// still count as visible.
+    pub margin: f32,
+}
+
+impl Default for WindCulling {
+    fn default() -> Self {
+        Self { margin: 2.0 }
+    }
+}
+
 /// Component to multiply the `strength` field of an entity's [`WindOptions`](crate::prelude::WindOptions).
 ///
 /// Corresponds to `wind.strength` in shaders, controlling the main macro wind displacement strength.
