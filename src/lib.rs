@@ -3,7 +3,7 @@
 //! [![Crates.io](https://img.shields.io/crates/v/bevy_feronia.svg)](https://crates.io/crates/bevy_feronia)
 //! [![Downloads](https://img.shields.io/crates/d/bevy_feronia.svg)](https://crates.io/crates/bevy_feronia)
 //! [![Docs](https://docs.rs/bevy_feronia/badge.svg)](https://docs.rs/bevy_feronia/)
-//! [![CI](https://github.com/bevyengine/bevy/workflows/CI/badge.svg)](https://github.com/NicoZweifel/bevy_feronia/actions)
+//! [![CI](https://github.com/NicoZweifel/bevy_feronia/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/NicoZweifel/bevy_feronia/actions/workflows/ci.yml)
 //!
 //! Environment scattering tools and shaders/materials that prioritize visual
 //! fidelity/artistic freedom, a declarative API, and modularity.
@@ -216,6 +216,9 @@
 //! - Allow physics-based and other entities to impact the displacement/wind.
 //! - Make use of compute shaders (Allow scattering on CPU and GPU, improve culling).
 //! - Allow for multiple `ScatterRoots` when baking height maps.
+
+#![recursion_limit = "256"]
+
 pub mod asset;
 pub mod backend;
 pub mod chunking;

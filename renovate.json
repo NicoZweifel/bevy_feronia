@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigestsToSemver",
+    ":semanticCommits",
+    ":semanticCommitTypeAll(chore)",
+    ":maintainLockFilesWeekly",
+    "schedule:weekly",
+    "security:minimumReleaseAgeCrate"
+  ],
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "Group non-major Cargo dependency updates",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "rust dependencies (non-major)"
+    },
+    {
+      "description": "Group Bevy crates together so they upgrade in lockstep",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["/^bevy(_.*)?$/", "!bevy_feronia"],
+      "groupName": "bevy"
+    },
+    {
+      "description": "Wait 3 days before proposing GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Group non-major GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "github-actions (non-major)"
+    }
+  ]
+}

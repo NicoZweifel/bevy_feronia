@@ -4,6 +4,8 @@ Hey! Thanks for your interest in contributing. Filing issues, improving code, or
 
 I've created some issues to track planned features, but feel free to open a new one if you find a bug or have a suggestion. Pull requests are also welcome!
 
+Pull requests and commits follow [Conventional Commits](https://www.conventionalcommits.org/) (enforced in CI and used by [`release-plz`](https://release-plz.dev/) for automatic versioning and changelog generation).
+
 ### Naming Conventions
 I try to follow a few naming conventions, but they're not super strict:
 
