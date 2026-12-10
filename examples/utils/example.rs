@@ -23,7 +23,7 @@ use bevy::{
     prelude::*,
     render::view::ColorGrading,
 };
-use bevy_camera::Hdr;
+use bevy_camera::{Hdr, visibility::RenderLayers};
 use bevy_feronia::prelude::*;
 use bevy_image::{ImageSampler, ImageSamplerDescriptor};
 use bevy_inspector_egui::quick::WorldInspectorPlugin;
@@ -301,6 +301,8 @@ pub fn setup_camera(mut cmd: Commands, asset_server: Res<AssetServer>, q_camera:
             ..default()
         },
         Hdr,
+        // Off gizmo layer 0, so 3D debug gizmos aren't drawn again through it.
+        RenderLayers::layer(1),
     ));
 }
 
