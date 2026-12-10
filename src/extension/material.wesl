@@ -1,6 +1,4 @@
-#define_import_path bevy_feronia::extension::material
-
-#import bevy_feronia::wind::Wind
+import package::wind::wind::Wind;
 
 struct ExtendedMaterial {
     current: Wind,

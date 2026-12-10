@@ -16,12 +16,12 @@ pub struct WindTextureSetup;
 
 impl Plugin for WindPlugin {
     fn build(&self, app: &mut App) {
-        load_shader_library!(app, "types.wgsl");
-        load_shader_library!(app, "wind.wgsl");
-        load_shader_library!(app, "bindings.wgsl");
-        load_shader_library!(app, "noise.wgsl");
-        load_shader_library!(app, "displace.wgsl");
-        load_shader_library!(app, "forward_sss_io.wgsl");
+        load_shader_library!(app, "types.wesl");
+        load_shader_library!(app, "wind.wesl");
+        load_shader_library!(app, "bindings.wesl");
+        load_shader_library!(app, "noise.wesl");
+        load_shader_library!(app, "displace.wesl");
+        load_shader_library!(app, "forward_sss_io.wesl");
 
         app.register_type::<GlobalWind>()
             .register_type::<Wind>()

@@ -10,11 +10,11 @@ pub struct ExtendedWindAffectedPlugin;
 
 impl Plugin for ExtendedWindAffectedPlugin {
     fn build(&self, app: &mut App) {
-        load_shader_library!(app, "material.wgsl");
-        load_shader_library!(app, "bindings.wgsl");
-        embedded_asset!(app, "fragment.wgsl");
-        embedded_asset!(app, "vertex.wgsl");
-        embedded_asset!(app, "prepass.wgsl");
+        load_shader_library!(app, "material.wesl");
+        load_shader_library!(app, "bindings.wesl");
+        embedded_asset!(app, "fragment.wesl");
+        embedded_asset!(app, "vertex.wesl");
+        embedded_asset!(app, "prepass.wesl");
 
         app.add_plugins(MaterialPlugin::<ExtendedWindAffectedMaterial>::default())
             .add_message::<SpawnScatterAssets<ExtendedWindAffectedMaterial>>()

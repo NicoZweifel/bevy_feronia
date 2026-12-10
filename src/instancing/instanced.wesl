@@ -1,32 +1,27 @@
-#import bevy_pbr::mesh_view_bindings::{view, lights, globals, clustered_lights}
-#import bevy_pbr::shadows::fetch_directional_shadow
-#import bevy_pbr::shadows::fetch_point_shadow
-#import bevy_pbr::mesh_view_types::POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT
-#import bevy_pbr::clustered_forward::{view_fragment_cluster_index, unpack_clusterable_object_index_ranges, get_clusterable_object_id}
-#import bevy_pbr::pbr_types
-#import bevy_pbr::pbr_functions
-#import bevy_pbr::mesh_types::MESH_FLAGS_SHADOW_RECEIVER_BIT
-#import bevy_pbr::mesh_functions::mesh_normal_local_to_world
-#import bevy_pbr::view_transformations::position_world_to_clip
-#import bevy_pbr::utils::rand_f
-#import bevy_pbr::pbr_types::PbrInput,
+import bevy_pbr::render::mesh_view_bindings::{view, lights, globals, clustered_lights};
+import bevy_pbr::render::shadows::{fetch_directional_shadow, fetch_point_shadow};
+import bevy_pbr::render::mesh_view_types::POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT;
+import bevy_pbr::render::clustered_forward::{view_fragment_cluster_index, unpack_clusterable_object_index_ranges, get_clusterable_object_id};
+import bevy_pbr::render::pbr_types;
+import bevy_pbr::render::pbr_types::PbrInput;
+import bevy_pbr::render::pbr_functions;
+import bevy_pbr::render::mesh_types::MESH_FLAGS_SHADOW_RECEIVER_BIT;
+import bevy_pbr::render::view_transformations::position_world_to_clip;
 
-#import bevy_feronia::wind::Wind
-#import bevy_feronia::instancing::bindings::material_uniforms
-#import bevy_feronia::types::{SampledNoise, DisplacedVertex, InstanceInfo}
-#import bevy_feronia::displace::displace_vertex_and_calc_normal
-#import bevy_feronia::noise::sample_noise
+import package::instancing::bindings::material_uniforms;
+import package::wind::types::InstanceInfo;
+import package::wind::displace::displace_vertex_and_calc_normal;
+import package::wind::noise::sample_noise;
 
-#import bevy_eidolon::render::utils
-#import bevy_eidolon::render::bindings::instance_uniforms
-#import bevy_eidolon::render::io_types::Vertex
+import bevy_eidolon::render::utils;
+import bevy_eidolon::render::bindings::instance_uniforms;
+import bevy_eidolon::render::io_types::Vertex;
 
 struct VertexOutput {
     @builtin(position) clip_position: vec4<f32>,
 
-#ifdef VISIBILITY_RANGE_DITHER
+    @if(VISIBILITY_RANGE_DITHER)
     @location(0) @interpolate(flat) visibility_range_dither: i32,
-#endif
 
     @location(1) @interpolate(linear, centroid) world_position: vec4<f32>,
     @location(2) @interpolate(linear, centroid) world_normal: vec3<f32>,
@@ -35,15 +30,13 @@ struct VertexOutput {
     @location(5) @interpolate(linear, centroid) local_pos: vec3<f32>,
 
     @location(6) @interpolate(linear, centroid) curve_factor: f32,
-#ifdef AMBIENT_OCCLUSION
+    @if(AMBIENT_OCCLUSION)
     @location(7) @interpolate(linear, centroid) ao: f32,
-#endif
 
-    @location(8) i_batch_id: u32,
+    @location(8) @interpolate(flat) i_batch_id: u32,
 
-#ifdef SUBSURFACE_SCATTERING
+    @if(SUBSURFACE_SCATTERING)
     @location(9) thinness_factor: f32,
-#endif
 };
 
 
@@ -56,21 +49,19 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 
     let batch = instance_uniforms[vertex.i_batch_id];
 
-#ifdef BILLBOARDING
-    world_from_local_matrix = mat4x4<f32>(
+    @if(BILLBOARDING)
+    let final_matrix = batch.world_from_local * mat4x4<f32>(
         vec4<f32>(scale, 0.0, 0.0, 0.0),
         vec4<f32>(0.0, scale, 0.0, 0.0),
         vec4<f32>(0.0, 0.0, scale, 0.0),
         vec4<f32>(translation, 1.0)
     );
-   var final_matrix = batch.world_from_local * world_from_local_matrix;
-#else
-   let final_matrix = utils::calc_instance_world_matrix(
+    @else
+    let final_matrix = utils::calc_instance_world_matrix(
         vertex.i_pos_scale,
         vertex.i_rotation,
         batch.world_from_local
     );
-#endif
 
     var instance: InstanceInfo;
     instance.world_from_local = final_matrix;
@@ -80,34 +71,39 @@ fn vertex(vertex: Vertex) -> VertexOutput {
     instance.edge_correction_factor = material_uniforms.edge_correction_factor;
     instance.seed = vertex.i_seed;
 
-// TODO
-#ifdef STATIC_BEND
+    @if(STATIC_BEND)
     let static_bend = material_uniforms.static_bend_direction
                     * material_uniforms.static_bend_strength;
-#endif
+    @else
+    let static_bend = vec2<f32>(0.0);
 
     let wind = material_uniforms.current;
     let noise = sample_noise(instance, wind, vertex.position);
+
+    @if(VERTEX_NORMALS)
+    let v_normal = vertex.normal;
+    @else
+    let v_normal = vec3<f32>(0.0, 0.0, 1.0);
+    @if(VERTEX_TANGENTS)
+    let v_tangent = vertex.tangent;
+    @else
+    let v_tangent = vec4<f32>(1.0, 0.0, 0.0, 1.0);
+    @if(VERTEX_UVS_A)
+    let v_uv = vertex.uv;
+    @else
+    let v_uv = vec2<f32>(0.0);
 
     let displaced = displace_vertex_and_calc_normal(
         wind,
         noise,
         vertex.position,
         instance,
-#ifdef STATIC_BEND
         static_bend,
         material_uniforms.static_bend_control_point,
         material_uniforms.static_bend_min_max,
-#endif
-#ifdef VERTEX_NORMALS
-        vertex.normal,
-#endif
-#ifdef VERTEX_TANGENTS
-        vertex.tangent,
-#endif
-#ifdef VERTEX_UVS_A
-        vertex.uv
-#endif
+        v_normal,
+        v_tangent,
+        v_uv
     );
 
     out.world_position = displaced.world_position;
@@ -116,25 +112,25 @@ fn vertex(vertex: Vertex) -> VertexOutput {
     out.world_tangent = displaced.world_tangent;
     out.clip_position = position_world_to_clip(out.world_position.xyz);
 
-#ifdef VERTEX_UVS_A
+@if(VERTEX_UVS_A) {
     out.uv = vertex.uv;
-#endif
+}
 
-#ifdef AMBIENT_OCCLUSION
+@if(AMBIENT_OCCLUSION) {
     let height_range = wind.aabb_max.y - wind.aabb_min.y;
     let normalized_height = saturate((vertex.position.y - wind.aabb_min.y) / max(height_range, 0.0001));
 
     out.ao = normalized_height;
-#endif
+}
 
-#ifdef VISIBILITY_RANGE_DITHER
+@if(VISIBILITY_RANGE_DITHER) {
     out.visibility_range_dither = utils::get_visibility_range_dither_level(
         batch.visibility_range,
         final_matrix[3]
     );
-#endif
+}
 
-#ifdef SUBSURFACE_SCATTERING
+@if(SUBSURFACE_SCATTERING) {
     let local_pos = vertex.position;
 
     let height = wind.aabb_max.y - wind.aabb_min.y;
@@ -143,11 +139,11 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 
     // TODO support thickness texture instead of `thinness_factor`
     out.thinness_factor = saturate((local_pos.y - wind.aabb_min.y) * inverse_height);
- #endif
+ }
 
-#ifdef CURVE_NORMALS
+@if(CURVE_NORMALS) {
     out.curve_factor = material_uniforms.curve_factor;
-#endif
+}
 
     out.i_batch_id = vertex.i_batch_id;
 
@@ -160,17 +156,14 @@ fn fragment(
     @builtin(front_facing) is_front: bool,
 ) -> @location(0) vec4<f32> {
 
-#ifdef VISIBILITY_RANGE_DITHER
-    #ifndef SHADOW_PASS
-        bevy_pbr::pbr_functions::visibility_range_dither(in.clip_position, in.visibility_range_dither);
-    #endif
-#endif
+    @if(VISIBILITY_RANGE_DITHER && !SHADOW_PASS)
+    pbr_functions::visibility_range_dither(in.clip_position, in.visibility_range_dither);
 
     let batch = instance_uniforms[in.i_batch_id];
 
-#ifdef MATERIAL_DEBUG
+@if(MATERIAL_DEBUG) {
     return batch.color;
-#endif
+}
 
     let h = saturate(1.0 - in.uv.y);
     var albedo = batch.color.rgb;
@@ -191,12 +184,12 @@ fn fragment(
         top_strength * material_uniforms.tint_factor
     );
 
-#ifdef AMBIENT_OCCLUSION
+@if(AMBIENT_OCCLUSION) {
     let ambient_occlusion = mix(0.01, 1.0, in.ao);
     albedo = albedo * ambient_occlusion;
-#endif
+}
 
-#ifdef STANDARD_PBR
+@if(STANDARD_PBR) {
     var pbr_input: pbr_types::PbrInput = pbr_types::pbr_input_new();
 
     pbr_input.material.base_color = vec4<f32>(albedo, 1.0);
@@ -217,7 +210,7 @@ fn fragment(
     }
 
 
-#ifdef CURVE_NORMALS
+@if(CURVE_NORMALS) {
     let signed_norm_x = in.uv.x * 2.0 - 1.0;
     let curve_angle = in.curve_factor /2. * abs(signed_norm_x);
     let clamped_angle = clamp(curve_angle, 0.0, 1.4);
@@ -226,7 +219,7 @@ fn fragment(
     let curve_offset_world = in.world_tangent.xyz * offset_mag * sign(signed_norm_x);
 
     N = normalize(N + curve_offset_world);
-#endif
+}
 
     pbr_input.world_normal = N;
     pbr_input.N = N;
@@ -235,7 +228,7 @@ fn fragment(
         pbr_input.is_orthographic
     );
 
- #ifdef SUBSURFACE_SCATTERING
+ @if(SUBSURFACE_SCATTERING) {
     let sss_glow = calc_sss_lighting(
         material_uniforms.subsurface_scattering_scale,
         material_uniforms.subsurface_scattering_intensity,
@@ -243,15 +236,15 @@ fn fragment(
         in.thinness_factor
     );
 
-    #ifdef DEBUG_SSS
+    @if(DEBUG_SSS) {
         return vec4<f32>(sss_glow, 1.0);
-    #else
+    } @else {
         pbr_input.material.emissive = vec4<f32>(
             pbr_input.material.emissive.rgb + (sss_glow * pbr_input.material.base_color.rgb),
             pbr_input.material.emissive.a
         );
-    #endif
-#endif
+    }
+}
 
     var output_color = pbr_functions::apply_pbr_lighting(pbr_input);
     output_color = pbr_functions::main_pass_post_lighting_processing(
@@ -260,7 +253,7 @@ fn fragment(
     );
     return output_color;
 
-#else // NOT STANDARD_PBR
+} @else {
     var pbr_color = vec4<f32>(albedo, 1.0);
     var N = normalize(in.world_normal);
     var T = in.world_tangent;
@@ -270,14 +263,10 @@ fn fragment(
         T = -T;
     }
 
-    #ifndef DIRECTIONAL_LIGHTS
-    #ifndef POINT_LIGHTS
-        return pbr_color;
-    #endif
-    #endif
+    @if(!DIRECTIONAL_LIGHTS && !POINT_LIGHTS)
+    return pbr_color;
 
-    #ifdef CURVE_NORMALS
-    #ifdef CURVE_NORMALS
+    @if(CURVE_NORMALS) {
         let signed_norm_x = in.uv.x * 2.0 - 1.0;
         let curve_angle = in.curve_factor * abs(signed_norm_x);
         let clamped_angle = clamp(curve_angle, 0.0, 1.4); // ~80 deg
@@ -286,9 +275,7 @@ fn fragment(
         let curve_offset_world = in.world_tangent.xyz * offset_mag * sign(signed_norm_x);
 
         N = normalize(N + curve_offset_world);
-    #endif
-
-    #endif
+    }
         // TODO move to module/file
         // Implements a simplified Blinn-Phong reflection model
         // for specular highlights, combined with a standard Lambertian diffuse term.
@@ -312,7 +299,7 @@ fn fragment(
             view.view_from_world[3].z
         ),  in.world_position);
 
-    #ifdef DIRECTIONAL_LIGHTS
+    @if(DIRECTIONAL_LIGHTS) {
         for (var i = 0u; i < lights.n_directional_lights; i = i + 1u) {
             let sun = lights.directional_lights[i];
             let L = sun.direction_to_light;
@@ -347,9 +334,9 @@ fn fragment(
                 final_specular += scaled_light_color * specular_factor * material_uniforms.specular_strength * shadow;
             }
         }
-    #endif // DIRECTIONAL_LIGHTS
+    }
 
-    #ifdef POINT_LIGHTS
+    @if(POINT_LIGHTS) {
         let is_orthographic = view.clip_from_view[3].w == 1.;
         let cluster_index = view_fragment_cluster_index(
             in.clip_position.xy,
@@ -406,18 +393,17 @@ fn fragment(
                 final_specular += scaled_light_color * attenuation * specular_factor * material_uniforms.specular_strength * shadow;
             }
         }
-    #endif // POINT_LIGHTS
+    }
 
         final_color_rgb += final_specular;
 
         var final_color = vec4<f32>(final_color_rgb, pbr_color.w);
 
         return final_color;
-    #endif // NOT STANDARD_PBR
+    }
 }
 
 // TODO make reusable/expose/tweakable, see /extension/fragment.wgsl
-#ifdef SUBSURFACE_SCATTERING
 // GDC 2011 "Approximating Translucency" Implementation
 // Source: Barré-Brisebois, C., & Bouchard, M. (2011). Approximating Translucency for a
 // Fast, Cheap and Convincing Subsurface Scattering Look. Game Developers Conference.
@@ -426,12 +412,16 @@ fn fragment(
 // Controls how much the surface normal influences the scattered light direction.
 // A value of 0.0 makes light appear to pass straight through.
 // A value of 1.0 makes light appear to be heavily scattered by the surface.
+@if(SUBSURFACE_SCATTERING)
 const SSS_DISTORTION: f32 = 0.1;
 
+@if(SUBSURFACE_SCATTERING)
 const SSS_WRAP: f32 = 1.5;
+@if(SUBSURFACE_SCATTERING)
 const SSS_WRAP_INV: f32 = 1.0 / (1.0 + SSS_WRAP);
 
 
+@if(SUBSURFACE_SCATTERING)
 fn calc_sss_lighting(scale:f32, intensity:f32, pbr_input: PbrInput, thinness_factor: f32) -> vec3<f32> {
     var sss_light = vec3<f32>(0.0);
 
@@ -519,4 +509,3 @@ fn calc_sss_lighting(scale:f32, intensity:f32, pbr_input: PbrInput, thinness_fac
 
     return sss_light * intensity * thinness_factor;
 }
-#endif // SUBSURFACE_SCATTERING

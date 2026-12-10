@@ -9,6 +9,7 @@ use quality::*;
 
 #[cfg(not(feature = "dlss"))]
 use bevy::anti_alias::taa::TemporalAntiAliasing;
+use bevy::dev_tools::render_debug::{RenderDebugMode, RenderDebugOverlay};
 use bevy::diagnostic::*;
 use bevy::light::ShadowFilteringMethod;
 use bevy::post_process::bloom::Bloom;
@@ -33,7 +34,6 @@ use bevy_perf_ui::prelude::*;
 use bevy_render::RenderPlugin;
 use bevy_render::render_resource::WgpuLimits;
 use bevy_render::settings::{RenderCreation, WgpuSettings};
-use bevy_show_prepass::{ShowPrepass, ShowPrepassPlugin};
 use camera_controller::*;
 
 #[derive(Resource, Default, PartialEq, Reflect)]
@@ -85,8 +85,6 @@ impl Plugin for ExamplePlugin {
                 EntityCountDiagnosticsPlugin::default(),
                 SystemInformationDiagnosticsPlugin,
                 PerfUiPlugin,
-                // TODO use native plugin (bevy_dev_tools/render_debug)
-                ShowPrepassPlugin,
             ))
             .add_plugins((
                 EguiPlugin::default(),
@@ -393,13 +391,21 @@ fn choose_show_prepass_mode(
     camera: Single<Entity, With<Camera3d>>,
     keyboard: Res<ButtonInput<KeyCode>>,
 ) {
-    if keyboard.just_pressed(KeyCode::F1) {
-        commands.entity(*camera).remove::<ShowPrepass>();
-    } else if keyboard.just_pressed(KeyCode::F2) {
-        commands.entity(*camera).insert(ShowPrepass::Depth);
+    let mode = if keyboard.just_pressed(KeyCode::F2) {
+        RenderDebugMode::Depth
     } else if keyboard.just_pressed(KeyCode::F3) {
-        commands.entity(*camera).insert(ShowPrepass::Normals);
+        RenderDebugMode::Normal
     } else if keyboard.just_pressed(KeyCode::F4) {
-        commands.entity(*camera).insert(ShowPrepass::MotionVectors);
-    }
+        RenderDebugMode::MotionVectors
+    } else {
+        if keyboard.just_pressed(KeyCode::F1) {
+            commands.entity(*camera).remove::<RenderDebugOverlay>();
+        }
+        return;
+    };
+    commands.entity(*camera).insert(RenderDebugOverlay {
+        enabled: true,
+        mode,
+        ..default()
+    });
 }

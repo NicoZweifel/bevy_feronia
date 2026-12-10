@@ -57,7 +57,7 @@ where
                             warn!("ScatterAsset {:?} has no name!", handle);
                             Name::new("")
                         },
-                        |name| clean_lod_suffix(name).into(),
+                        |name| Name::new(clean_lod_suffix(name).to_owned()),
                     );
 
                     map.entry(name)

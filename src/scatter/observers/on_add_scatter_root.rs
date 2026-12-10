@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 #[cfg(feature = "trace")]
 use tracing::debug;
 
-pub fn on_add_scatter_root<T>(trigger: On<Add, ScatterRoot>, mut cmd: Commands)
+pub fn on_add_scatter_root<T>(trigger: On<Add<ScatterRoot>>, mut cmd: Commands)
 where
     T: ScatterMaterial,
 {
