@@ -1,6 +1,4 @@
-#define_import_path bevy_feronia::instancing::material
-
-#import bevy_feronia::wind::Wind
+import package::wind::wind::Wind;
 
 struct InstancedMaterial {
     current: Wind,

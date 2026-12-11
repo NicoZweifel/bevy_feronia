@@ -5,13 +5,11 @@
 // of Sucker Punch Productions and the GDC 2021 talk:
 // "Advanced Graphics Summit: Procedural Grass in 'Ghost of Tsushima'".
 
-#define_import_path bevy_feronia::displace
+import bevy_pbr::render::mesh_view_bindings::view;
 
-#import bevy_pbr::mesh_view_bindings::view
-
-#import bevy_feronia::types::{SampledNoise, DisplacedVertex, InstanceInfo}
-#import bevy_feronia::wind::Wind
-#import bevy_feronia::noise::sample_noise
+import package::wind::types::{SampledNoise, DisplacedVertex, InstanceInfo};
+import package::wind::wind::Wind;
+import package::wind::noise::sample_noise;
 
 struct CurveResult {
     local_pos: vec3<f32>,
@@ -26,22 +24,18 @@ fn displace_vertex_position(
     noise: SampledNoise,
     vertex_pos: vec3<f32>,
     instance: InstanceInfo,
-#ifdef STATIC_BEND
     static_bend: vec2<f32>,
     static_bend_control_point: vec2<f32>,
     static_bend_min_max: vec2<f32>,
-#endif
 ) -> vec3<f32> {
     let curve_data = calc_macro_curve(
         vertex_pos,
         wind,
         noise,
         instance,
-    #ifdef STATIC_BEND
         static_bend,
         static_bend_control_point,
         static_bend_min_max
-    #endif
     );
 
     let final_local_pos = apply_micro_details(
@@ -54,14 +48,14 @@ fn displace_vertex_position(
 
     var world_pos = (instance.world_from_local * vec4<f32>(final_local_pos, 1.0)).xyz;
 
-    #ifdef BILLBOARDING
+    @if(BILLBOARDING) {
     world_pos = billboarding(
         wind,
         instance,
         final_local_pos,
         final_local_pos - vertex_pos
     );
-    #endif
+    }
 
     return world_pos;
 }
@@ -71,20 +65,12 @@ fn displace_vertex_and_calc_normal(
     noise: SampledNoise,
     vertex_pos: vec3<f32>,
     instance: InstanceInfo,
-#ifdef STATIC_BEND
     static_bend: vec2<f32>,
     static_bend_control_point: vec2<f32>,
     static_bend_min_max: vec2<f32>,
-#endif
-#ifdef VERTEX_NORMALS
     normal: vec3<f32>,
-#endif
-#ifdef VERTEX_TANGENTS
     tangent: vec4<f32>,
-#endif
-#ifdef VERTEX_UVS_A
     uv: vec2<f32>
-#endif
 ) -> DisplacedVertex {
     var result: DisplacedVertex;
 
@@ -94,11 +80,9 @@ fn displace_vertex_and_calc_normal(
         wind,
         noise,
         instance,
-    #ifdef STATIC_BEND
         static_bend,
         static_bend_control_point,
         static_bend_min_max
-    #endif
     );
 
     // Micro, i.e., s-curve, bop
@@ -112,7 +96,7 @@ fn displace_vertex_and_calc_normal(
 
     result.world_position = instance.world_from_local * vec4<f32>(final_local_pos, 1.0);
 
-    #ifdef BILLBOARDING
+    @if(BILLBOARDING) {
     result.world_position = vec4<f32>(
         billboarding(
             wind,
@@ -122,9 +106,9 @@ fn displace_vertex_and_calc_normal(
         ),
         1.0
     );
-    #endif
+    }
 
-#ifdef FAST_NORMALS
+@if(FAST_NORMALS) {
     // Uses the original, un-displaced world-space normals.
     //
     // Will have incorrect lighting as the normals will not match the displaced vertex positions.
@@ -139,24 +123,23 @@ fn displace_vertex_and_calc_normal(
         instance.world_from_local[2].xyz
     );
 
-    #ifdef VERTEX_NORMALS
+    @if(VERTEX_NORMALS) {
         result.world_normal = normalize(rotation_matrix * normal);
-    #else
+    } @else {
         result.world_normal = normalize(instance.world_from_local[2].xyz);
-    #endif
+    }
 
-    #ifdef VERTEX_TANGENTS
+    @if(VERTEX_TANGENTS) {
         result.world_tangent = vec4<f32>(
             normalize(rotation_matrix * tangent.xyz),
             tangent.w
         );
-    #else
+    } @else {
         let world_tangent_xyz = normalize(instance.world_from_local[0].xyz);
         result.world_tangent = vec4<f32>(world_tangent_xyz, 1.0);
-    #endif
+    }
 
-#else
-#ifdef ANALYTICAL_NORMALS
+} @elif(ANALYTICAL_NORMALS) {
     // Calculates normals using a mathematical approximation of the
     // displacement.
     //
@@ -177,19 +160,19 @@ fn displace_vertex_and_calc_normal(
 
     var rotation_matrix: mat3x3<f32>;
 
-    #ifdef BILLBOARDING
+    @if(BILLBOARDING) {
         rotation_matrix = calc_billboard_matrix(
             instance.instance_position,
             view.world_position.xyz,
             instance.world_from_local
         );
-    #else
+    } @else {
         rotation_matrix = mat3x3<f32>(
             instance.world_from_local[0].xyz,
             instance.world_from_local[1].xyz,
             instance.world_from_local[2].xyz
         );
-    #endif
+    }
 
     let world_spine = normalize(rotation_matrix * local_spine_direction);
     let world_width = normalize(rotation_matrix * local_width_direction);
@@ -201,7 +184,7 @@ fn displace_vertex_and_calc_normal(
     result.world_normal = normalize(safe_normal);
     result.world_tangent = vec4<f32>(world_width, 1.0);
 
-#else
+} @else {
     // Calculates normals numerically by sampling neighboring positions.
     //
     // Should be the most accurate, but most expensive path, as it runs the full
@@ -209,19 +192,19 @@ fn displace_vertex_and_calc_normal(
     //
     // Typically used for complex foliage like non-billboarded bushes, trees.
 
-    #ifdef VERTEX_NORMALS
-        let local_normal = normal;
-    #else
-        let local_normal = vec3<f32>(0.0, 0.0, 1.0);
-    #endif
+    @if(VERTEX_NORMALS)
+    let local_normal = normal;
+    @else
+    let local_normal = vec3<f32>(0.0, 0.0, 1.0);
 
-    #ifdef VERTEX_TANGENTS
-        let local_tangent = tangent.xyz;
-        let tangent_sign = tangent.w;
-    #else
-        let local_tangent = vec3<f32>(1.0, 0.0, 0.0);
-        let tangent_sign = 1.0;
-    #endif
+    @if(VERTEX_TANGENTS)
+    let local_tangent = tangent.xyz;
+    @else
+    let local_tangent = vec3<f32>(1.0, 0.0, 0.0);
+    @if(VERTEX_TANGENTS)
+    let tangent_sign = tangent.w;
+    @else
+    let tangent_sign = 1.0;
 
     let local_bitangent = normalize(cross(local_normal, local_tangent) * tangent_sign);
 
@@ -234,11 +217,9 @@ fn displace_vertex_and_calc_normal(
     let neighbor_tangent_origin = vertex_pos + local_tangent * sample_offset;
     let noise_tangent = sample_noise(instance, wind, neighbor_tangent_origin);
     let curve_tangent = calc_macro_curve(neighbor_tangent_origin, wind, noise_tangent, instance,
-        #ifdef STATIC_BEND
         static_bend,
         static_bend_control_point,
         static_bend_min_max
-        #endif
     );
     let neighbor_tangent_displaced = apply_micro_details(curve_tangent.local_pos, curve_tangent, wind, instance, noise_tangent);
 
@@ -246,11 +227,9 @@ fn displace_vertex_and_calc_normal(
     let neighbor_bitangent_origin = vertex_pos + local_bitangent * sample_offset;
     let noise_bitangent = sample_noise(instance, wind, neighbor_bitangent_origin);
     let curve_bitangent = calc_macro_curve(neighbor_bitangent_origin, wind, noise_bitangent, instance,
-        #ifdef STATIC_BEND
         static_bend,
         static_bend_control_point,
         static_bend_min_max
-        #endif
     );
     let neighbor_bitangent_displaced = apply_micro_details(curve_bitangent.local_pos, curve_bitangent, wind, instance, noise_bitangent);
 
@@ -268,19 +247,19 @@ fn displace_vertex_and_calc_normal(
 
     var rotation_matrix: mat3x3<f32>;
 
-    #ifdef BILLBOARDING
+    @if(BILLBOARDING) {
         rotation_matrix = calc_billboard_matrix(
             instance.instance_position,
             view.world_position.xyz,
             instance.world_from_local
         );
-    #else
+    } @else {
         rotation_matrix = mat3x3<f32>(
             instance.world_from_local[0].xyz,
             instance.world_from_local[1].xyz,
             instance.world_from_local[2].xyz
         );
-    #endif
+    }
 
     result.world_normal = normalize(rotation_matrix * safe_local_normal);
 
@@ -290,11 +269,10 @@ fn displace_vertex_and_calc_normal(
         normalize(world_tangent_vec - dot(world_tangent_vec, result.world_normal) * result.world_normal),
         tangent_sign
     );
-#endif
-#endif
+}
 
-#ifdef EDGE_CORRECTION
-#ifdef VERTEX_UVS_A
+@if(EDGE_CORRECTION) {
+@if(VERTEX_UVS_A) {
     let edge_correction_offset = calc_edge_correction(
         result.world_position.xyz,
         result.world_normal,
@@ -303,8 +281,8 @@ fn displace_vertex_and_calc_normal(
     );
 
     result.world_position += vec4<f32>(edge_correction_offset, 0.);
-#endif
-#endif
+}
+}
 
     return result;
 }
@@ -314,11 +292,9 @@ fn calc_macro_curve(
     wind: Wind,
     noise: SampledNoise,
     instance: InstanceInfo,
-#ifdef STATIC_BEND
     static_bend: vec2<f32>,
     static_bend_control_point: vec2<f32>,
     static_bend_min_max: vec2<f32>
-#endif
 ) -> CurveResult {
     var result: CurveResult;
     let height_range = max(wind.aabb_max.y - wind.aabb_min.y, 0.001);
@@ -327,7 +303,7 @@ fn calc_macro_curve(
     result.height_factor = height_progress;
     result.twist = 0.0;
 
-    #ifdef WIND_AFFECTED
+    @if(WIND_AFFECTED) {
         // Get scale from the instance matrix to apply wind correctly in local space
         let scale_x = length(instance.world_from_local[0].xyz);
         let scale_y = length(instance.world_from_local[1].xyz);
@@ -344,23 +320,24 @@ fn calc_macro_curve(
 
         let safe_wind_vec = local_wind_unscaled + vec3<f32>(1.0e-5, 0.0, 0.0);
         result.local_wind_dir = normalize(safe_wind_vec);
-    #else
+    } @else {
         result.local_wind_dir = vec3<f32>(1.0, 0.0, 0.0);
-    #endif
+    }
 
     var target_bend_vector = vec2<f32>(0.0);
 
-    #ifdef STATIC_BEND
+    @if(STATIC_BEND) {
         target_bend_vector += static_bend;
-    #endif
-    #ifndef STATIC_BEND
-        let static_bend_min_max = vec2<f32>(0.0, 0.0);
-    #endif
+    }
+    @if(STATIC_BEND)
+    let bend_min_max = static_bend_min_max;
+    @else
+    let bend_min_max = vec2<f32>(0.0, 0.0);
 
     // Unpack seed
     let seed = unpack2x16unorm(instance.seed);
     let instance_pos = instance.world_from_local[3].xyz;
-    let strength_variance = mix(static_bend_min_max.x, static_bend_min_max.y, seed.y);
+    let strength_variance = mix(bend_min_max.x, bend_min_max.y, seed.y);
 
     target_bend_vector *= strength_variance;
     let total_bend_amount = length(target_bend_vector);
@@ -385,13 +362,14 @@ fn calc_macro_curve(
     let point_end = vec3<f32>(target_bend_vector.x, tip_height, target_bend_vector.y);
     let point_start = vec3<f32>(0.0, 0.0, 0.0);
 
-    #ifdef STATIC_BEND
-        let bend_stiffness = static_bend_control_point.x;
-        let control_point_y_factor = static_bend_control_point.y;
-    #else
-        let bend_stiffness = 0.33;
-        let control_point_y_factor = 0.5;
-    #endif
+    @if(STATIC_BEND)
+    let bend_stiffness = static_bend_control_point.x;
+    @else
+    let bend_stiffness = 0.33;
+    @if(STATIC_BEND)
+    let control_point_y_factor = static_bend_control_point.y;
+    @else
+    let control_point_y_factor = 0.5;
 
     // Adjust control point height based on how much we are bending, i.e.,
     // pushing the curve up and making the tip bend more than the base.
@@ -423,7 +401,7 @@ fn calc_macro_curve(
 
     var final_tangent = bezier_tangent;
 
-    #ifdef WIND_AFFECTED
+    @if(WIND_AFFECTED) {
         let forward_dir = result.local_wind_dir;
 
         let macro_noise = noise.macro_noise * 2.0 - 1.0;
@@ -436,10 +414,10 @@ fn calc_macro_curve(
         let wind_derivative = forward_dir * (wind_strength * 2.0 * h);
         final_tangent += wind_derivative;
 
-        #ifndef BILLBOARDING
+        @if(!BILLBOARDING) {
             result.twist = macro_noise * wind.twist_strength * height_progress;
-        #endif
-    #endif
+        }
+    }
 
     result.tangent = normalize(final_tangent + vec3<f32>(0.0, 1.0e-5, 0.0));
 
@@ -455,8 +433,8 @@ fn apply_micro_details(
 ) -> vec3<f32> {
     var final_pos = pos;
 
-#ifdef WIND_AFFECTED
-#ifndef WIND_LOW_QUALITY
+@if(WIND_AFFECTED) {
+@if(!WIND_LOW_QUALITY) {
     let forward_dir = curve_data.local_wind_dir;
     let up_dir = vec3<f32>(0.0, 1.0, 0.0);
     let right_dir = normalize(cross(forward_dir, up_dir));
@@ -485,8 +463,8 @@ fn apply_micro_details(
     let bop = vec3<f32>(0.0, bop_val * wind.bop_strength * curve_data.height_factor, 0.0);
 
     final_pos += micro + s_curve + bop;
-#endif
-#endif
+}
+}
 
     return final_pos;
 }

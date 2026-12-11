@@ -7,7 +7,7 @@ use bevy_ecs::relationship::Relationship;
 use tracing::{debug, warn};
 
 pub fn on_add_scatter_layer<T>(
-    trigger: On<Add, ScatterLayerType<T>>,
+    trigger: On<Add<ScatterLayerType<T>>>,
     mut cmd: Commands,
     layer_query: Query<
         (&ChildOf, Option<&ScatterChunked>),

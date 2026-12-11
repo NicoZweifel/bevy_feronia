@@ -154,25 +154,25 @@ const MATERIAL_SHADER_DEFS: &[MaterialShaderDefMap] = &[
 impl MaterialExtension for WindAffectedExtension {
     fn vertex_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("vertex.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("vertex.wesl")).with_source("embedded"),
         )
     }
 
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("fragment.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("fragment.wesl")).with_source("embedded"),
         )
     }
 
     fn prepass_vertex_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("prepass.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("prepass.wesl")).with_source("embedded"),
         )
     }
 
     fn deferred_vertex_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("prepass.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("prepass.wesl")).with_source("embedded"),
         )
     }
 

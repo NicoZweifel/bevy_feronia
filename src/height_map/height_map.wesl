@@ -1,7 +1,6 @@
-#import bevy_pbr::mesh_view_bindings::view
-#import bevy_pbr::mesh_functions::get_world_from_local
-
-#import bevy_pbr::forward_io::Vertex
+import bevy_pbr::render::mesh_view_bindings::view;
+import bevy_pbr::render::mesh_functions::get_world_from_local;
+import bevy_pbr::render::forward_io::{Vertex, decompress_vertex};
 
 struct VertexOutput {
     @builtin(position) clip_position: vec4<f32>,
@@ -9,8 +8,9 @@ struct VertexOutput {
 };
 
 @vertex
-fn vertex(vertex: Vertex) -> VertexOutput {
+fn vertex(vertex_in: Vertex) -> VertexOutput {
     var out: VertexOutput;
+    let vertex = decompress_vertex(vertex_in, vertex_in.instance_index);
     let model_matrix = get_world_from_local(vertex.instance_index);
     let world_position = model_matrix * vec4<f32>(vertex.position, 1.0);
 

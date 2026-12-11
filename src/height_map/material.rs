@@ -40,13 +40,13 @@ impl From<&HeightMapConfig> for HeightMapMaterial {
 impl Material for HeightMapMaterial {
     fn vertex_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("height_map.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("height_map.wesl")).with_source("embedded"),
         )
     }
 
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("height_map.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("height_map.wesl")).with_source("embedded"),
         )
     }
 
