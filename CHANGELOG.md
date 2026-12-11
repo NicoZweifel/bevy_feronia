@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0](https://github.com/NicoZweifel/bevy_feronia/compare/v0.8.4...v0.9.0) - 2026-12-11
+
+### Added
+
+- Update to bevy 0.20 ([#108](https://github.com/NicoZweifel/bevy_feronia/pull/108))
+
+### Fixed
+
+- fix examples
+
+### Other
+
+- *(ci)* set up release-plz, Renovate, cargo-make, nextest, and split CI jobs
+- Merge branch 'dev' of https://github.com/NicoZweifel/bevy_feronia into dev
+- Update to bevy 0.19 ([#104](https://github.com/NicoZweifel/bevy_feronia/pull/104))
+- `DisablePrepass` component for instanced material ([#105](https://github.com/NicoZweifel/bevy_feronia/pull/105))
+
 ## [0.8.3](https://github.com/NicoZweifel/bevy_feronia/compare/v0.8.2...v0.8.3) - 2026-06-03
 
 ### Fixed
