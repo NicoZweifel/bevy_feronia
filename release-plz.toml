@@ -1,6 +1,7 @@
 [workspace]
 # Renovate manages external dependency updates in Cargo.lock
 dependencies_update = false
+features_always_increment_minor = true
 pr_labels = ["release"]
 semver_check = true
 publish_timeout = "10m"
