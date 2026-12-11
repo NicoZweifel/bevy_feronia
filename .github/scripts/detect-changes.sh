@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-RUST_PATH_REGEX='(\.(rs|wgsl|wesl)$|(^|/)Cargo\.(toml|lock)$|^\.github/workflows/ci\.yml$|^\.github/scripts/(detect-changes|check-ci-results|install-deps)\.sh$|^\.cargo/|^\.config/nextest\.toml$|^Makefile\.toml$|^(rust-toolchain|rustfmt|clippy)\.toml$)'
+RUST_PATH_REGEX='(\.(rs|wgsl|wesl)$|(^|/)Cargo\.(toml|lock)$|^\.github/workflows/ci\.yml$|^\.github/scripts/(detect-changes|check-ci-results|install-deps)\.sh$|^\.cargo/|^\.config/nextest\.toml$|^Makefile\.toml$|^tests/snapshots/.*\.png$|^(rust-toolchain|rustfmt|clippy)\.toml$)'
 
 has_rust_changes() {
   local changed="${1:-}"
@@ -85,6 +85,7 @@ run_self_test() {
   assert_match ".cargo/config_fast_builds.toml" ".cargo config"
   assert_match ".config/nextest.toml" "nextest.toml config"
   assert_match "Makefile.toml" "Makefile.toml"
+  assert_match "tests/snapshots/instanced_wind.png" "golden snapshot PNG"
   assert_match "rust-toolchain.toml" "rust-toolchain.toml"
   assert_match "rustfmt.toml" "rustfmt.toml"
   assert_match "clippy.toml" "clippy.toml"

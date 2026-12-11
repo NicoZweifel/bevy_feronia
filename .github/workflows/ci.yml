@@ -152,7 +152,8 @@ jobs:
       - *cache
       - *install-deps
 
-      - name: Install cargo-make & cargo-nextest
+      - &install-make-nextest
+        name: Install cargo-make & cargo-nextest
         uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-make,nextest
@@ -160,9 +161,41 @@ jobs:
       - name: Run tests
         run: cargo make test --profile ci
 
+  snapshots:
+    name: Visual Snapshots
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *toolchain
+      - *cache
+      - *install-deps
+
+      - name: Install Mesa Lavapipe Vulkan driver
+        run: bash .github/scripts/install-deps.sh mesa-vulkan-drivers libvulkan1
+
+      - *install-make-nextest
+
+      - name: Run visual snapshot tests
+        env:
+          WGPU_BACKEND: vulkan
+          WGPU_FORCE_FALLBACK_ADAPTER: "1"
+        run: cargo make snapshots --profile ci
+
+      - name: Upload snapshot diffs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshot-diffs
+          path: target/snapshot-diffs
+          if-no-files-found: ignore
+          retention-days: 7
+
   ci:
     name: CI
-    needs: [changes, fmt, clippy, docs, examples, test]
+    needs: [changes, fmt, clippy, docs, examples, test, snapshots]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -178,3 +211,4 @@ jobs:
           "docs=${{ needs.docs.result }}"
           "examples=${{ needs.examples.result }}"
           "test=${{ needs.test.result }}"
+          "snapshots=${{ needs.snapshots.result }}"

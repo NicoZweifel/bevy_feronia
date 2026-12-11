@@ -33,7 +33,7 @@ args = ["check", "--workspace", "--features", "avian,pcss", "--examples", "--loc
 
 [tasks.test]
 workspace = false
-description = "Run unit tests with cargo-nextest"
+description = "Run unit tests with cargo-nextest (excludes GPU snapshot tests)"
 install_crate = { crate_name = "cargo-nextest", binary = "cargo-nextest", test_arg = "--version" }
 command = "cargo"
 args = [
@@ -44,13 +44,34 @@ args = [
   "avian",
   "--lib",
   "--bins",
-  "--tests",
   "--locked",
   "--no-tests=pass",
   "${@}",
 ]
 
+[tasks.snapshots]
+workspace = false
+description = "Run headless GPU visual snapshot tests with cargo-nextest"
+install_crate = { crate_name = "cargo-nextest", binary = "cargo-nextest", test_arg = "--version" }
+command = "cargo"
+args = [
+  "nextest",
+  "run",
+  "--features",
+  "avian",
+  "--test",
+  "snapshots",
+  "--locked",
+  "${@}",
+]
+
+[tasks.snapshots-update]
+workspace = false
+description = "Regenerate golden visual snapshot PNG baselines"
+env = { UPDATE_SNAPSHOTS = "1" }
+run_task = "snapshots"
+
 [tasks.ci]
 workspace = false
-description = "Run the full CI suite locally"
+description = "Run the full CI suite locally (excluding GPU snapshots)"
 dependencies = ["fmt-check", "lint", "docs", "examples", "test"]

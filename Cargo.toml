@@ -7,7 +7,7 @@ description = "Foliage/grass scattering tools and wind simulation shaders/materi
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/NicoZweifel/bevy_feronia"
 
-exclude = ["assets/", ".github/", ".config/", ".actrc", "Makefile.toml", "release-plz.toml", "renovate.json"]
+exclude = ["assets/", ".github/", ".config/", ".actrc", "Makefile.toml", "release-plz.toml", "renovate.json", "tests/snapshots/"]
 
 [dependencies]
 bevy_world_serialization = { version = "0.20", default-features = false }
@@ -72,6 +72,8 @@ tracing = { version = "0.1", features = [
     "max_level_debug",
     "release_max_level_warn",
 ] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+nv-flip = "0.1"
 
 # Idiomatic Bevy code often triggers these lints, and the CI workflow treats them as errors.
 # In some cases they may still signal poor code quality however, so consider commenting out these lines.
@@ -94,7 +96,7 @@ opt-level = 3
 [profile.dev.package.wgpu-types]
 debug-assertions = false
 
-# Keep test builds fast (don't inherit opt-level = 3 for all dependencies in unit/snapshot tests).
+# Keep test builds fast and small (don't inherit opt-level = 3 or full debuginfo for all dependencies).
 [profile.test]
 opt-level = 0
 debug = "line-tables-only"
@@ -102,6 +104,10 @@ debug = "line-tables-only"
 [profile.test.package."*"]
 opt-level = 0
 debug = 0
+
+# Keep FLIP C++ image comparison fast during snapshot tests.
+[profile.test.package.nv-flip-sys]
+opt-level = 3
 
 [profile.release]
 # Compile the entire crate as one unit.

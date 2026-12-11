@@ -56,22 +56,22 @@ run_self_test() {
   }
 
   assert_pass "all jobs succeed" \
-    changes=success fmt=success clippy=success docs=success examples=success test=success
+    changes=success fmt=success clippy=success docs=success examples=success test=success snapshots=success
 
   assert_pass "docs-only PR skips Rust jobs" \
-    changes=success fmt=skipped clippy=skipped docs=skipped examples=skipped test=skipped
+    changes=success fmt=skipped clippy=skipped docs=skipped examples=skipped test=skipped snapshots=skipped
 
   assert_fail "one job fails" \
-    changes=success fmt=success clippy=failure docs=success examples=success test=success
+    changes=success fmt=success clippy=failure docs=success examples=success test=success snapshots=success
 
   assert_fail "one job is cancelled" \
-    changes=success fmt=success clippy=cancelled docs=success examples=success test=success
+    changes=success fmt=success clippy=cancelled docs=success examples=success test=success snapshots=success
 
   assert_fail "changes job fails and downstream skipped" \
-    changes=failure fmt=skipped clippy=skipped docs=skipped examples=skipped test=skipped
+    changes=failure fmt=skipped clippy=skipped docs=skipped examples=skipped test=skipped snapshots=skipped
 
   assert_fail "changes job skipped" \
-    changes=skipped fmt=skipped clippy=skipped docs=skipped examples=skipped test=skipped
+    changes=skipped fmt=skipped clippy=skipped docs=skipped examples=skipped test=skipped snapshots=skipped
 
   assert_fail "empty status value" \
     changes=success fmt= clippy=success
