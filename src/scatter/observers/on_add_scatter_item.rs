@@ -6,7 +6,7 @@ use bevy_ecs::relationship::Relationship;
 use tracing::warn;
 
 pub fn on_add_scatter_item(
-    trigger: On<Add, ScatterItem>,
+    trigger: On<Add<ScatterItem>>,
     mut cmd: Commands,
     q_item: Query<(&ChildOf, Option<&ScatterLayer>, Option<&ScatterItemOf>), With<ScatterItem>>,
 ) {

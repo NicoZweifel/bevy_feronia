@@ -1,8 +1,7 @@
-#define_import_path bevy_feronia::wind::volume
 
-#import bevy_feronia::wind::{Wind, WindUniform, WindGlobals}
+import package::wind::wind::{Wind, WindUniform, WindGlobals};
 
-const WIND_PAGE_SHIFT: u32 = #{WIND_PAGE_SHIFT}u;
+const WIND_PAGE_SHIFT: u32 = constants::WIND_PAGE_SHIFT;
 
 // Fallback direction where the field is ~zero.
 const ZERO_FIELD_DIRECTION: vec2<f32> = vec2<f32>(1.0, 0.0);

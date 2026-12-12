@@ -26,19 +26,19 @@ pub struct WindSetup;
 
 impl Plugin for WindPlugin {
     fn build(&self, app: &mut App) {
-        load_shader_library!(app, "types.wgsl");
-        load_shader_library!(app, "wind.wgsl");
-        load_shader_library!(app, "bindings.wgsl");
-        load_shader_library!(app, "volume.wgsl", |settings| *settings = ShaderSettings {
+        load_shader_library!(app, "types.wesl");
+        load_shader_library!(app, "wind.wesl");
+        load_shader_library!(app, "bindings.wesl");
+        load_shader_library!(app, "volume.wesl", |settings| *settings = ShaderSettings {
             shader_defs: vec![ShaderDefVal::UInt(
                 "WIND_PAGE_SHIFT".into(),
                 WIND_PAGE_SHIFT
             )],
         });
-        load_shader_library!(app, "displace.wgsl");
-        load_shader_library!(app, "forward_sss_io.wgsl");
+        load_shader_library!(app, "displace.wesl");
+        load_shader_library!(app, "forward_sss_io.wesl");
 
-        embedded_asset!(app, "volume_compute.wgsl");
+        embedded_asset!(app, "volume_compute.wesl");
 
         app.register_type::<GlobalAmbientWind>()
             .register_type::<WindFocusSettings>()

@@ -107,10 +107,11 @@ pub fn init_wind_volume_pipeline(
         label: Some("wind_volume_pipeline".into()),
         layout: vec![layout_descriptor.clone()],
         immediate_size: 0,
-        shader: load_embedded_asset!(asset_server.as_ref(), "volume_compute.wgsl"),
+        shader: load_embedded_asset!(asset_server.as_ref(), "volume_compute.wesl"),
         shader_defs: vec![ShaderDefVal::UInt("WORKGROUP_SIZE".into(), WORKGROUP_SIZE)],
         entry_point: Some("main".into()),
         zero_initialize_workgroup_memory: false,
+        constants: Vec::new(),
     });
 
     commands.insert_resource(WindVolumePipeline {

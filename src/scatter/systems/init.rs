@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 #[cfg(feature = "trace")]
 use tracing::debug;
 
-pub fn on_chunk_add<T>(trigger: On<Add, ChunkInitialize>, mut cmd: Commands)
+pub fn on_chunk_add<T>(trigger: On<Add<ChunkInitialize>>, mut cmd: Commands)
 where
     T: ScatterMaterial,
 {

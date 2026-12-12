@@ -13,7 +13,7 @@ pub struct HeightMapPlugin;
 
 impl Plugin for HeightMapPlugin {
     fn build(&self, app: &mut App) {
-        embedded_asset!(app, "height_map.wgsl");
+        embedded_asset!(app, "height_map.wesl");
 
         app.init_state::<HeightMapState>()
             .add_plugins(MaterialPlugin::<HeightMapMaterial>::default())

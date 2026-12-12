@@ -1,0 +1,26 @@
+[workspace]
+# Renovate manages external dependency updates in Cargo.lock
+dependencies_update = false
+features_always_increment_minor = true
+pr_labels = ["release"]
+semver_check = true
+publish_timeout = "10m"
+git_tag_enable = true
+git_tag_name = "v{{ version }}"
+git_release_enable = true
+changelog_update = true
+
+[changelog]
+protect_breaking_commits = true
+commit_parsers = [
+  { message = "^chore\\(deps.*\\)", skip = true },
+  { message = "^chore\\(release\\)", skip = true },
+  { message = "^feat", group = "added" },
+  { message = "^changed", group = "changed" },
+  { message = "^deprecated", group = "deprecated" },
+  { message = "^removed", group = "removed" },
+  { message = "^fix", group = "fixed" },
+  { message = "^perf", group = "performance" },
+  { message = "^security", group = "security" },
+  { message = ".*", group = "other" },
+]

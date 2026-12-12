@@ -10,10 +10,10 @@ pub struct InstancedWindAffectedPlugin;
 
 impl Plugin for InstancedWindAffectedPlugin {
     fn build(&self, app: &mut App) {
-        load_shader_library!(app, "material.wgsl");
-        load_shader_library!(app, "bindings.wgsl");
-        embedded_asset!(app, "instanced.wgsl");
-        embedded_asset!(app, "prepass.wgsl");
+        load_shader_library!(app, "material.wesl");
+        load_shader_library!(app, "bindings.wesl");
+        embedded_asset!(app, "instanced.wesl");
+        embedded_asset!(app, "prepass.wesl");
 
         app.add_plugins((
             InstancedMaterialCorePlugin,

@@ -4,13 +4,14 @@ use bevy_ecs::prelude::*;
 use bevy_image::Image;
 use bevy_math::{IVec3, UVec3, Vec2, Vec3, Vec3A};
 use bevy_reflect::Reflect;
-use bevy_render::extract_resource::ExtractResource;
 use bevy_render::storage::ShaderBuffer;
+use bevy_render::{RenderApp, extract_resource::ExtractResource};
 use half::f16;
 
 /// Tileable 2D gust noise that the compute pass samples. Red holds large gusts,
 /// green small flutter; both are stored as 0..1 and remapped to -1..1 when read.
 #[derive(Resource, Clone, ExtractResource)]
+#[extract_app(RenderApp)]
 pub struct WindNoiseTexture {
     pub image: Handle<Image>,
     /// Root-mean-square of the signed macro gust over the whole texture.
@@ -69,6 +70,7 @@ pub const WIND_GLOBALS_HANDLE: Handle<ShaderBuffer> =
 /// Magnitude is derived when sampling rather than stored, because the filtered
 /// magnitude of a neighbourhood is not the magnitude of its filtered velocity.
 #[derive(Resource, Clone, ExtractResource)]
+#[extract_app(RenderApp)]
 pub struct WindVolume {
     /// World-space size of a single texel, in meters.
     pub texel_size: f32,
@@ -153,6 +155,7 @@ impl WindFocusSettings {
 /// Built by the plugin from [`WindFocusSettings`] at startup; read-only outside
 /// the crate.
 #[derive(Resource, Clone, Debug, ExtractResource)]
+#[extract_app(RenderApp)]
 pub struct WindChunks {
     /// Chunk coordinate of the region's minimum corner.
     pub(crate) region_origin: IVec3,
@@ -292,6 +295,7 @@ impl WindChunks {
 /// [`GlobalAmbientLight`](bevy_light::GlobalAmbientLight). Baked into the
 /// [`WindVolume`] by the compute pass.
 #[derive(Resource, Debug, Clone, Copy, Reflect, PartialEq, ExtractResource)]
+#[extract_app(RenderApp)]
 #[reflect(Resource)]
 pub struct GlobalAmbientWind {
     /// Horizontal direction the wind blows toward: `x` is world x, `y` is world z.

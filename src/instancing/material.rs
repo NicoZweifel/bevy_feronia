@@ -166,19 +166,19 @@ impl From<&InstancedWindAffectedMaterial> for InstancedWindAffectedMaterialUnifo
 impl InstancedMaterial for InstancedWindAffectedMaterial {
     fn vertex_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("instanced.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("instanced.wesl")).with_source("embedded"),
         )
     }
 
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("instanced.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("instanced.wesl")).with_source("embedded"),
         )
     }
 
     fn prepass_shader() -> ShaderRef {
         ShaderRef::Path(
-            AssetPath::from_path_buf(embedded_path!("prepass.wgsl")).with_source("embedded"),
+            AssetPath::from_path_buf(embedded_path!("prepass.wesl")).with_source("embedded"),
         )
     }
 

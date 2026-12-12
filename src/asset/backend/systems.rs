@@ -118,7 +118,7 @@ pub fn insert_parts<T: ScatterMaterial>(
                 let aabb = child_data.o_aabb.cloned().unwrap_or_else(|| {
                     meshes
                         .get(o_mesh)
-                        .and_then(|mesh| mesh.compute_aabb())
+                        .and_then(|mesh| mesh.get_aabb())
                         .unwrap_or_default()
                 });
 

@@ -1,7 +1,7 @@
 // Fills every resident page of the wind field with the ambient wind and its gusts.
 
-#import bevy_feronia::wind::WindFieldPages
-#import bevy_feronia::wind::volume::{WIND_PAGE_SHIFT, wind_texel_index}
+import package::wind::wind::WindFieldPages;
+import package::wind::volume::{WIND_PAGE_SHIFT, wind_texel_index};
 
 struct WindVolumeUniform {
     // ambient wind speed (m/s), before the gust modulation
@@ -28,7 +28,7 @@ struct WindVolumeUniform {
 @group(0) @binding(4) var<storage, read> pages: array<vec4<i32>>;
 
 // Dispatched as one resident page per `1 << WIND_PAGE_SHIFT` slab along z.
-@compute @workgroup_size(#{WORKGROUP_SIZE}, #{WORKGROUP_SIZE}, #{WORKGROUP_SIZE})
+@compute @workgroup_size(constants::WORKGROUP_SIZE, constants::WORKGROUP_SIZE, constants::WORKGROUP_SIZE)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let shift = WIND_PAGE_SHIFT;
     let entry = pages[gid.z >> shift];

@@ -1,13 +1,12 @@
-#define_import_path bevy_feronia::wind::bindings
-#import bevy_feronia::wind::{
+import package::wind::wind::{
     BindlessWindIndices,
     Wind,
     WindUniform,
     WindFieldPages,
     WindGlobals,
     WindGlobalsData,
-}
-#import bevy_feronia::wind::volume::{
+};
+import package::wind::volume::{
     WIND_PAGE_NONE,
     WIND_PAGE_SHIFT,
     wind_field_sample_point,
@@ -16,50 +15,64 @@
     wind_tap_offset,
     wind_tap_weight,
     wind_texel_address,
-}
+};
+
+@if(BINDLESS)
+enable wgpu_binding_array;
 
 // Accessors over the wind bindings, one set per binding mode.
-#ifdef BINDLESS
+@if(BINDLESS)
 @group(3) @binding(100) var<storage> wind_affected_material_indices:
     array<BindlessWindIndices>;
+@if(BINDLESS)
 @group(3) @binding(102) var<storage> wind_globals_array: binding_array<WindGlobalsData>;
+@if(BINDLESS)
 @group(3) @binding(103) var<storage> wind_field_array: binding_array<WindFieldPages>;
+@if(BINDLESS)
 @group(3) @binding(104) var<storage> wind_field_previous_array: binding_array<WindFieldPages>;
 
+@if(BINDLESS)
 fn wind_globals_of(ix: BindlessWindIndices) -> WindGlobals {
     return wind_globals_array[ix.wind_globals].globals;
 }
 
+@if(BINDLESS)
 fn wind_page_of(ix: BindlessWindIndices, table_index: u32) -> u32 {
     return wind_globals_array[ix.wind_globals].table[table_index];
 }
 
+@if(BINDLESS)
 fn wind_field_texel(ix: BindlessWindIndices, previous: bool, i: u32) -> vec2<f32> {
     if previous {
         return unpack2x16float(wind_field_previous_array[ix.wind_field_previous].texels[i]);
     }
     return unpack2x16float(wind_field_array[ix.wind_field].texels[i]);
 }
-#else
+
+@if(!BINDLESS)
 @group(3) @binding(51) var<storage, read> wind_field: WindFieldPages;
+@if(!BINDLESS)
 @group(3) @binding(52) var<storage, read> wind_field_previous: WindFieldPages;
+@if(!BINDLESS)
 @group(3) @binding(53) var<storage, read> wind_globals: WindGlobalsData;
 
+@if(!BINDLESS)
 fn wind_globals_of(ix: BindlessWindIndices) -> WindGlobals {
     return wind_globals.globals;
 }
 
+@if(!BINDLESS)
 fn wind_page_of(ix: BindlessWindIndices, table_index: u32) -> u32 {
     return wind_globals.table[table_index];
 }
 
+@if(!BINDLESS)
 fn wind_field_texel(ix: BindlessWindIndices, previous: bool, i: u32) -> vec2<f32> {
     if previous {
         return unpack2x16float(wind_field_previous.texels[i]);
     }
     return unpack2x16float(wind_field.texels[i]);
 }
-#endif
 
 // Binding slots for non-bindless callers, where they are unused.
 fn wind_no_indices() -> BindlessWindIndices {
@@ -129,9 +142,9 @@ fn resolve_wind(
     previous: bool,
 ) -> Wind {
     let g = wind_globals_of(ix);
-#ifdef WIND_AFFECTED
-    return wind_from_velocity(p, g, sample_wind_field(ix, g, previous, world_pos));
-#else
-    return wind_from_velocity(p, g, vec2<f32>(0.0));
-#endif
+    @if(WIND_AFFECTED) {
+        return wind_from_velocity(p, g, sample_wind_field(ix, g, previous, world_pos));
+    } @else {
+        return wind_from_velocity(p, g, vec2<f32>(0.0));
+    }
 }

@@ -1,5 +1,3 @@
-#define_import_path bevy_feronia::types
-
 struct DisplacedVertex {
     world_position: vec4<f32>,
     world_normal: vec3<f32>,
@@ -13,7 +11,6 @@ struct InstanceInfo {
     instance_index: u32,
     edge_correction_factor: f32,
     seed: u32,
-#ifdef VERTEX_TANGENTS
+    @if(VERTEX_TANGENTS)
     tangent: vec4<f32>
-#endif
 }

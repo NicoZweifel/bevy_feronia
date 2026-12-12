@@ -1,11 +1,8 @@
-#import bevy_pbr::{
-    pbr_types,
+import bevy_pbr::render::{
     pbr_fragment::pbr_input_from_standard_material,
-    decal::clustered::apply_decal_base_color,
     mesh_view_bindings::{view, lights, clustered_lights},
-    mesh_bindings::mesh,
     pbr_types::{PbrInput, STANDARD_MATERIAL_FLAGS_UNLIT_BIT},
-    forward_io::{FragmentOutput},
+    forward_io::FragmentOutput,
     pbr_functions::{
         alpha_discard,
         apply_pbr_lighting,
@@ -19,19 +16,18 @@
         unpack_clusterable_object_index_ranges,
         get_clusterable_object_id
     }
-}
+};
 
-#import bevy_feronia::forward_sss_io::VertexOutput
+import package::wind::forward_sss_io::VertexOutput;
 
-#ifdef BINDLESS
-#import bevy_feronia::extension::bindings::material_uniforms_array
-#else
-#import bevy_feronia::extension::bindings::material_uniforms
-#endif
-
-#ifdef BINDLESS
-#import bevy_feronia::wind::bindings::wind_affected_material_indices
-#endif
+@if(BINDLESS)
+import bevy_pbr::render::mesh_bindings::mesh;
+@if(BINDLESS)
+import package::extension::bindings::material_uniforms_array;
+@if(BINDLESS)
+import package::wind::bindings::wind_affected_material_indices;
+@if(!BINDLESS)
+import package::extension::bindings::material_uniforms;
 
 
 @fragment
@@ -39,75 +35,75 @@ fn fragment(
     in: VertexOutput,
     @builtin(front_facing) is_front: bool,
 ) -> FragmentOutput {
-    var standard_in: bevy_pbr::forward_io::VertexOutput;
+    var standard_in: bevy_pbr::render::forward_io::VertexOutput;
 
     standard_in.position = in.position;
     standard_in.world_position = in.world_position;
-#ifdef VERTEX_NORMALS
+@if(VERTEX_NORMALS) {
     standard_in.world_normal = in.world_normal;
 
     if !is_front {
         standard_in.world_normal = -standard_in.world_normal;
     }
 
-#endif
+}
 
-#ifdef VERTEX_UVS_A
+@if(VERTEX_UVS_A) {
     standard_in.uv = in.uv;
-#endif
+}
 
-#ifdef VERTEX_TANGENTS
+@if(VERTEX_TANGENTS) {
     standard_in.world_tangent = in.world_tangent;
-#endif
+}
+    @if(VERTEX_OUTPUT_INSTANCE_INDEX)
     standard_in.instance_index = in.instance_index;
 
-#ifdef VISIBILITY_RANGE_DITHER
+@if(VISIBILITY_RANGE_DITHER) {
     standard_in.visibility_range_dither = in.visibility_range_dither;
     visibility_range_dither(in.position, in.visibility_range_dither);
-#endif
+}
 
     var pbr_input = pbr_input_from_standard_material(standard_in, is_front);
 
-    pbr_input.material.base_color = alpha_discard(pbr_input.material, pbr_input.material.base_color);
+    pbr_input.material.base_color = alpha_discard(pbr_input.material.flags, pbr_input.material.alpha_cutoff, pbr_input.material.base_color);
 
     var out: FragmentOutput;
 
-#ifdef BINDLESS
+    @if(BINDLESS)
     let slot = mesh[in.instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
-    let material_uniforms =  material_uniforms_array[wind_affected_material_indices[slot].material];
-#endif
+    @if(BINDLESS)
+    let material_uniforms = material_uniforms_array[wind_affected_material_indices[slot].material];
 
     if (pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_UNLIT_BIT) == 0u {
-        #ifdef SUBSURFACE_SCATTERING
+        @if(SUBSURFACE_SCATTERING) {
             let sss_glow = calc_sss_lighting(material_uniforms.sss_scale, material_uniforms.sss_intensity, pbr_input, in.thinness_factor);
 
-            #ifdef DEBUG_SSS
+            @if(DEBUG_SSS) {
                 out.color = vec4<f32>(sss_glow, 1.0);
                 return out;
-            #else
+            } @else {
                 pbr_input.material.emissive = vec4<f32>(
                     pbr_input.material.emissive.rgb + (sss_glow * pbr_input.material.base_color.rgb),
                     pbr_input.material.emissive.a
                 );
-            #endif
-        #endif
+            }
+        }
 
         out.color = apply_pbr_lighting(pbr_input);
     } else {
         out.color = pbr_input.material.base_color;
     }
 
-#ifdef MATERIAL_DEBUG
+@if(MATERIAL_DEBUG) {
     out.color = pbr_input.material.base_color;
-#else
+} @else {
     out.color = main_pass_post_lighting_processing(pbr_input, out.color);
-#endif
+}
 
    return out;
 }
 
 // TODO make reusable/expose/tweakable, see instanced.wgsl
-#ifdef SUBSURFACE_SCATTERING
 // GDC 2011 "Approximating Translucency" Implementation
 // Source: Barré-Brisebois, C., & Bouchard, M. (2011). Approximating Translucency for a
 // Fast, Cheap and Convincing Subsurface Scattering Look. Game Developers Conference.
@@ -116,14 +112,19 @@ fn fragment(
 // Controls how much the surface normal influences the scattered light direction.
 // A value of 0.0 makes light appear to pass straight through.
 // A value of 1.0 makes light appear to be heavily scattered by the surface.
+@if(SUBSURFACE_SCATTERING)
 const SSS_DISTORTION: f32 = 0.5;
 
+@if(SUBSURFACE_SCATTERING)
 const SSS_WRAP: f32 = 0.2;
+@if(SUBSURFACE_SCATTERING)
 const SSS_WRAP_INV: f32 = 1.0 / (1.0 + SSS_WRAP);
 
 // Scale down light rgb TODO
+@if(SUBSURFACE_SCATTERING)
 const LIGHT_INTENSITY_SCALE = 0.00005;
 
+@if(SUBSURFACE_SCATTERING)
 fn calc_sss_lighting(scale:f32, intensity:f32, pbr_input: PbrInput, thinness_factor: f32) -> vec3<f32> {
     var sss_light = vec3<f32>(0.0);
 
@@ -210,4 +211,3 @@ fn calc_sss_lighting(scale:f32, intensity:f32, pbr_input: PbrInput, thinness_fac
 
     return sss_light * intensity * thinness_factor;
 }
-#endif SUBSURFACE_SCATTERING

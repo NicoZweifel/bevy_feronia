@@ -10,7 +10,7 @@ use bevy_camera::primitives::Frustum;
 use bevy_ecs::prelude::*;
 use bevy_image::*;
 use bevy_math::IVec3;
-use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat, encase};
 use bevy_render::storage::ShaderBuffer;
 use bevy_transform::components::GlobalTransform;
 use bevy_utils::default;
@@ -159,7 +159,7 @@ pub(super) fn setup_wind_volume(
     mut buffers: ResMut<Assets<ShaderBuffer>>,
     settings: Res<WindFocusSettings>,
 ) {
-    let pool_size = (u64::from(settings.page_capacity()) * WIND_PAGE_BYTES) as usize;
+    let pool_size = u64::from(settings.page_capacity()) * WIND_PAGE_BYTES;
     for handle in [&WIND_FIELD_HANDLE, &WIND_FIELD_PREVIOUS_HANDLE] {
         let pool = ShaderBuffer::with_size(pool_size, RenderAssetUsages::RENDER_WORLD);
         buffers.insert(handle, pool).unwrap();
@@ -180,9 +180,10 @@ pub(super) fn setup_wind_globals(
     noise: Res<WindNoiseTexture>,
 ) {
     let data = WindGlobalsData::new(&volume, &chunks, &wind, &noise);
-    buffers
-        .insert(&WIND_GLOBALS_HANDLE, ShaderBuffer::from(data))
-        .unwrap();
+    let mut bytes = encase::StorageBuffer::new(Vec::<u8>::new());
+    bytes.write(&data).unwrap();
+    let buffer = ShaderBuffer::new(bytes.into_inner(), RenderAssetUsages::default());
+    buffers.insert(&WIND_GLOBALS_HANDLE, buffer).unwrap();
 }
 
 /// Streams chunks around the [`WindFocus`] (or the first active 3D camera).

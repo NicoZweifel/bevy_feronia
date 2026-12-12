@@ -1,6 +1,4 @@
-#define_import_path bevy_feronia::instancing::material
-
-#import bevy_feronia::wind::WindUniform
+import package::wind::wind::WindUniform;
 
 struct InstancedMaterial {
     wind: WindUniform,
