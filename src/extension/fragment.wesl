@@ -74,7 +74,6 @@ fn fragment(
     @if(BINDLESS)
     let material_uniforms = material_uniforms_array[wind_affected_material_indices[slot].material];
 
-    let wind = material_uniforms.current;
     if (pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_UNLIT_BIT) == 0u {
         @if(SUBSURFACE_SCATTERING) {
             let sss_glow = calc_sss_lighting(material_uniforms.sss_scale, material_uniforms.sss_intensity, pbr_input, in.thinness_factor);

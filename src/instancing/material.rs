@@ -5,49 +5,68 @@ use bevy_asset::{Asset, AssetPath, Handle, embedded_path};
 use bevy_camera::primitives::Aabb;
 use bevy_color::LinearRgba;
 use bevy_ecs::prelude::*;
-use bevy_image::Image;
 use bevy_math::Vec2;
 use bevy_mesh::MeshVertexBufferLayoutRef;
 use bevy_reflect::TypePath;
 use bevy_render::render_resource::{
     AsBindGroup, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
 };
+use bevy_render::storage::ShaderBuffer;
 use bevy_shader::ShaderRef;
 
 use bitflags::bitflags;
 use bytemuck::{Pod, Zeroable};
 
-#[derive(Asset, TypePath, AsBindGroup, Debug, Clone, Default)]
+#[derive(Asset, TypePath, AsBindGroup, Debug, Clone)]
 #[uniform(50, InstancedWindAffectedMaterialUniform)]
 #[bind_group_data(InstancedWindAffectedMaterialKey)]
 pub struct InstancedWindAffectedMaterial {
-    pub current: Wind,
-    pub previous: Wind,
+    /// Whether and how this material reacts to wind.
+    pub wind: WindOptions,
     pub aabb: Aabb,
     pub options: ScatterMaterialOptions,
-    #[texture(51)]
-    #[sampler(52)]
-    pub noise_texture: Handle<Image>,
+    /// This frame's wind field page; see [`WindVolume`].
+    #[storage(51, read_only)]
+    pub wind_field: Handle<ShaderBuffer>,
+    /// Last frame's field, sampled by the motion-vector prepass.
+    #[storage(52, read_only)]
+    pub wind_field_previous: Handle<ShaderBuffer>,
+    /// Shared [`WindGlobals`] buffer, identical across every wind-affected
+    /// material; see [`WindVolume`].
+    #[storage(53, read_only)]
+    pub wind_globals: Handle<ShaderBuffer>,
     pub disable_prepass: bool,
 }
 
-impl InstancedWindAffectedMaterial {
-    pub fn new(properties: &ScatterAssetProperties, noise_texture: Handle<Image>) -> Self {
+impl Default for InstancedWindAffectedMaterial {
+    fn default() -> Self {
         Self {
-            previous: properties.wind,
-            current: properties.wind,
+            wind: Default::default(),
+            aabb: Default::default(),
+            options: Default::default(),
+            wind_field: WIND_FIELD_HANDLE,
+            wind_field_previous: WIND_FIELD_PREVIOUS_HANDLE,
+            wind_globals: WIND_GLOBALS_HANDLE,
+            disable_prepass: false,
+        }
+    }
+}
+
+impl InstancedWindAffectedMaterial {
+    pub fn new(properties: &ScatterAssetProperties) -> Self {
+        Self {
+            wind: properties.wind,
             aabb: properties.aabb,
             options: properties.options.clone(),
-            noise_texture,
             disable_prepass: properties.options.general.disable_prepass,
+            ..Self::default()
         }
     }
 }
 
 #[derive(Clone, ShaderType, Debug)]
 struct InstancedWindAffectedMaterialUniform {
-    pub current: WindUniform,
-    pub previous: WindUniform,
+    pub wind: WindUniform,
     pub top_color: LinearRgba,
     pub bottom_color: LinearRgba,
     pub tint_factor: f32,
@@ -117,8 +136,7 @@ impl From<&InstancedWindAffectedMaterial> for InstancedWindAffectedMaterialUnifo
         } = material.options.bend;
 
         Self {
-            current: WindUniform::from(&material.current).with_aabb(&material.aabb),
-            previous: WindUniform::from(&material.previous).with_aabb(&material.aabb),
+            wind: WindUniform::from(&material.wind).with_aabb(&material.aabb),
             top_color: top_color.unwrap_or_default().to_linear(),
             bottom_color: bottom_color.unwrap_or_default().to_linear(),
             tint_factor,
@@ -307,7 +325,7 @@ pub struct InstancedWindAffectedMaterialKey {
 
 impl From<&InstancedWindAffectedMaterial> for InstancedWindAffectedMaterialKey {
     fn from(material: &InstancedWindAffectedMaterial) -> Self {
-        let wind_key: WindAffectedKey = (&material.options).into();
+        let wind_key = WindAffectedKey::new(&material.wind, &material.options);
         let material_key: InstancedMaterialKey = (&material.options).into();
 
         Self {

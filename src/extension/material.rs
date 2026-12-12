@@ -2,39 +2,58 @@ use crate::prelude::*;
 use bevy_asset::*;
 use bevy_camera::primitives::Aabb;
 use bevy_ecs::prelude::*;
-use bevy_image::Image;
 use bevy_mesh::MeshVertexBufferLayoutRef;
 use bevy_pbr::*;
 use bevy_pbr::{ExtendedMaterial, StandardMaterial};
 use bevy_reflect::Reflect;
 use bevy_render::render_resource::*;
+use bevy_render::storage::ShaderBuffer;
 use bevy_shader::ShaderRef;
 use bitflags::bitflags;
 use bytemuck::{Pod, Zeroable};
 
 pub type ExtendedWindAffectedMaterial = ExtendedMaterial<StandardMaterial, WindAffectedExtension>;
 
-#[derive(Asset, Reflect, AsBindGroup, Debug, Clone, Default)]
+#[derive(Asset, Reflect, AsBindGroup, Debug, Clone)]
 #[bind_group_data(ExtendedWindAffectedMaterialKey)]
 #[data(50, ExtendedWindAffectedMaterialUniform, binding_array(101))]
-#[bindless(index_table(range(50..53), binding(100)))]
+#[bindless(index_table(range(50..54), binding(100)))]
 pub struct WindAffectedExtension {
-    pub current: Wind,
-    pub previous: Wind,
+    /// Whether and how this material reacts to wind.
+    pub wind: WindOptions,
 
     pub aabb: Aabb,
 
     pub options: ScatterMaterialOptions,
+    /// This frame's wind field page; see [`WindVolume`].
+    #[storage(51, read_only, binding_array(103))]
+    pub wind_field: Handle<ShaderBuffer>,
 
-    #[texture(51)]
-    #[sampler(52)]
-    pub noise_texture: Handle<Image>,
+    /// Last frame's field, sampled by the motion-vector prepass.
+    #[storage(52, read_only, binding_array(104))]
+    pub wind_field_previous: Handle<ShaderBuffer>,
+
+    /// Shared [`WindGlobals`] buffer; see [`WindVolume`].
+    #[storage(53, read_only, binding_array(102))]
+    pub wind_globals: Handle<ShaderBuffer>,
+}
+
+impl Default for WindAffectedExtension {
+    fn default() -> Self {
+        Self {
+            wind: Default::default(),
+            aabb: Default::default(),
+            options: Default::default(),
+            wind_field: WIND_FIELD_HANDLE,
+            wind_field_previous: WIND_FIELD_PREVIOUS_HANDLE,
+            wind_globals: WIND_GLOBALS_HANDLE,
+        }
+    }
 }
 
 #[derive(Clone, ShaderType, Debug)]
 struct ExtendedWindAffectedMaterialUniform {
-    current: WindUniform,
-    previous: WindUniform,
+    wind: WindUniform,
     sss_scale: f32,
     sss_intensity: f32,
 }
@@ -48,8 +67,7 @@ impl<'a> From<&'a WindAffectedExtension> for ExtendedWindAffectedMaterialUniform
         } = extension.options.lighting.common;
 
         Self {
-            current: WindUniform::from(&extension.current).with_aabb(&extension.aabb),
-            previous: WindUniform::from(&extension.previous).with_aabb(&extension.aabb),
+            wind: WindUniform::from(&extension.wind).with_aabb(&extension.aabb),
             sss_intensity: subsurface_scattering_intensity,
             sss_scale: subsurface_scattering_scale,
         }
@@ -57,13 +75,12 @@ impl<'a> From<&'a WindAffectedExtension> for ExtendedWindAffectedMaterialUniform
 }
 
 impl WindAffectedExtension {
-    pub fn new(properties: &ScatterAssetProperties, noise_texture: Handle<Image>) -> Self {
+    pub fn new(properties: &ScatterAssetProperties) -> Self {
         Self {
-            previous: properties.wind,
-            current: properties.wind,
+            wind: properties.wind,
             aabb: properties.aabb,
             options: properties.options.clone(),
-            noise_texture,
+            ..Self::default()
         }
     }
 }
@@ -231,7 +248,7 @@ impl MaterialExtension for WindAffectedExtension {
 
 impl From<&WindAffectedExtension> for ExtendedWindAffectedMaterialKey {
     fn from(material: &WindAffectedExtension) -> Self {
-        let wind_key: WindAffectedKey = (&material.options).into();
+        let wind_key = WindAffectedKey::new(&material.wind, &material.options);
         let material_key: ExtendedMaterialKey = (&material.options).into();
 
         Self {

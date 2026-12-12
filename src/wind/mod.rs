@@ -1,6 +1,7 @@
 pub mod components;
 pub mod core;
 pub mod plugin;
+pub mod render;
 pub mod resources;
 pub mod systems;
 

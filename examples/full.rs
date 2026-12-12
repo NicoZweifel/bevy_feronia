@@ -40,7 +40,7 @@ fn main() -> AppExit {
             show_inspector: true,
             show_debug_options: true,
         })
-        .init_resource::<GlobalWind>()
+        .init_resource::<GlobalAmbientWind>()
         .insert_resource(DensityMapConfig { size: 128 })
         .add_plugins((
             QualityPlugin,
