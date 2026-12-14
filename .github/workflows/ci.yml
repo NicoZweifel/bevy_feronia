@@ -94,7 +94,7 @@ jobs:
 
       - &install-make
         name: Install cargo-make
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-make
 
@@ -153,7 +153,7 @@ jobs:
       - *install-deps
 
       - name: Install cargo-make & cargo-nextest
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-make,nextest
 
