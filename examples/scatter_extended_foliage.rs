@@ -6,7 +6,7 @@ use bevy_feronia::asset::backend::scene_backend::SceneAssetBackendPlugin;
 use bevy_feronia::extension::scatter_layer;
 use bevy_feronia::prelude::*;
 use example::*;
-use rand::{RngCore, rng};
+use rand::{Rng, rng};
 use std::f32::consts::{FRAC_PI_8, TAU};
 
 fn main() -> AppExit {

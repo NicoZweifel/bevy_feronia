@@ -25,7 +25,7 @@ use bevy_image::*;
 use bevy_mesh::PlaneMeshBuilder;
 use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use noise::{NoiseFn, Perlin};
-use rand::{Rng, RngCore, SeedableRng, rng};
+use rand::{Rng, RngExt, SeedableRng, rng};
 use rand_pcg::Pcg64;
 
 fn main() -> AppExit {

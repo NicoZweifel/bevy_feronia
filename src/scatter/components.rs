@@ -10,7 +10,7 @@ use bevy_pbr::StandardMaterial;
 use bevy_reflect::Reflect;
 use bevy_tasks::Task;
 use bevy_transform::prelude::Transform;
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::world::DeferredWorld;

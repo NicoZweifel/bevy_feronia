@@ -14,7 +14,7 @@ use bevy_utils::default;
 use bevy_camera::visibility::NoAutoAabb;
 use bevy_transform::prelude::Transform;
 use rand::prelude::IndexedRandom;
-use rand::{RngCore, SeedableRng};
+use rand::{Rng, SeedableRng};
 use rand_pcg::Pcg64;
 use std::borrow::Cow;
 use std::sync::Arc;

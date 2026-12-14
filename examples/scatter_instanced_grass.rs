@@ -9,7 +9,7 @@ use bevy_feronia::{
     asset::backend::mesh_material_backend::MeshMaterialAssetBackendPlugin,
     instancing::scatter_layer, prelude::*,
 };
-use rand::{RngCore, rng};
+use rand::{Rng, rng};
 
 /// Whether the resident wind chunks are drawn. Toggled with `G`.
 #[derive(Resource)]
