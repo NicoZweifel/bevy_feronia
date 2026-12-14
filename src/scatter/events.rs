@@ -6,7 +6,7 @@ use bevy_math::{Quat, Vec3};
 use bevy_pbr::StandardMaterial;
 use bevy_transform::prelude::*;
 
-use rand::{Rng, SeedableRng};
+use rand::{Rng, RngExt, SeedableRng};
 
 use crate::height_map::cpu_sampler::HeightMapCpuSampler;
 use rand_pcg::Pcg64;

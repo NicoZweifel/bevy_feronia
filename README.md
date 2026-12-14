@@ -168,6 +168,28 @@ fn scatter_instanced(
 
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. Pull requests and commits follow [Conventional Commits](https://www.conventionalcommits.org/) (enforced in CI and used by [`release-plz`](https://release-plz.dev/) for automatic versioning and changelog generation).
+
+### Development
+
+Local CI tasks are managed with [`cargo-make`](https://github.com/sagiegurari/cargo-make) and [`cargo-nextest`](https://nexte.st/) (see [`Makefile.toml`](./Makefile.toml)):
+
+```sh
+cargo install cargo-make cargo-nextest
+```
+
+| Command | Description |
+|---------|-------------|
+| `cargo make ci` | Run the local CI suite (`fmt-check`, `lint`, `docs`, `examples`, `test`) |
+| `cargo make fmt` | Format all Rust files |
+| `cargo make fmt-check` | Check Rust formatting |
+| `cargo make lint` | Run Clippy (`-D warnings`) |
+| `cargo make docs` | Build crate documentation |
+| `cargo make examples` | Check all examples |
+| `cargo make test` | Run unit tests with `cargo-nextest` |
+
 ## Compatibility
 
 There are very experimental releases before 0.5.0, but I wouldn't use them.

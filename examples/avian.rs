@@ -22,7 +22,7 @@ use bevy_feronia::extension;
 use bevy_feronia::prelude::*;
 use bevy_mesh::PlaneMeshBuilder;
 use example::*;
-use rand::{RngCore, rng};
+use rand::{Rng, rng};
 
 fn main() -> AppExit {
     App::new()

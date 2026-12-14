@@ -6,7 +6,7 @@ use bevy_feronia::asset::backend::scene_backend::SceneAssetBackendPlugin;
 use bevy_feronia::extension;
 use bevy_feronia::prelude::*;
 use example::*;
-use rand::{RngCore, rng};
+use rand::{Rng, rng};
 
 fn main() -> AppExit {
     App::new()
