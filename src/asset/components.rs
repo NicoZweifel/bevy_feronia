@@ -60,7 +60,7 @@ where
     pub fn from_data(
         item_of: AssetPartOf,
         entity_parts: Vec<ScatterAssetPartEntity<StandardMaterial>>,
-        wind: Wind,
+        wind: WindOptions,
         options: ScatterMaterialOptions,
         #[cfg(feature = "avian")] rigid_body: Option<RigidBody>,
     ) -> ScatterAssetCreationRequest<T> {

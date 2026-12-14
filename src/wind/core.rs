@@ -5,7 +5,6 @@ use bevy_asset::{Asset, Handle};
 use bevy_camera::prelude::Visibility;
 use bevy_camera::primitives::Aabb;
 use bevy_ecs::prelude::*;
-use bevy_image::Image;
 use bevy_math::*;
 use bevy_mesh::Mesh3d;
 use bevy_pbr::{Material, MeshMaterial3d, StandardMaterial};
@@ -23,18 +22,10 @@ pub trait ScatterMaterialAsset: Asset + Clone + Default + Debug {}
 impl<T> ScatterMaterialAsset for T where T: Asset + Clone + Default + Debug {}
 
 pub trait ScatterMaterial: ScatterMaterialAsset {
-    fn create_material(
-        base: Option<StandardMaterial>,
-        noise_texture: Handle<Image>,
-        properties: &ScatterAssetProperties,
-    ) -> Self;
+    fn create_material(base: Option<StandardMaterial>, properties: &ScatterAssetProperties)
+    -> Self;
 
-    fn update_material(
-        _material: &mut Self,
-        _current_wind: Wind,
-        _previous_wind: Wind,
-        _options: ScatterMaterialOptions,
-    ) {
+    fn update_material(_material: &mut Self, _wind: WindOptions, _options: ScatterMaterialOptions) {
     }
 
     fn component(material: Handle<Self>) -> impl Component;
@@ -163,7 +154,6 @@ where
 impl ScatterMaterial for StandardMaterial {
     fn create_material(
         base: Option<StandardMaterial>,
-        _noise_texture: Handle<Image>,
         _properties: &ScatterAssetProperties,
     ) -> StandardMaterial {
         base.unwrap_or_default()
@@ -178,14 +168,15 @@ impl ScatterMaterial for StandardMaterial {
     }
 }
 
+/// GPU properties for materials that sample the [`WindVolume`].
+///
+/// The wind half of [`ScatterMaterialOptions`], plus the AABB. The wind field
+/// itself (direction, magnitude) comes from the [`WindVolume`]; `strength` is a
+/// multiplier over the sampled magnitude.
 #[repr(C)]
 #[derive(ShaderType, Clone, Zeroable, Copy, Debug)]
 pub struct WindUniform {
-    pub direction: Vec2,
     pub strength: f32,
-    pub noise_scale: f32,
-    pub scroll_speed: f32,
-    pub micro_strength: f32,
     pub s_curve_speed: f32,
     pub s_curve_strength: f32,
     pub s_curve_frequency: f32,
@@ -196,20 +187,16 @@ pub struct WindUniform {
     pub aabb_max: Vec3,
 }
 
-impl From<&Wind> for WindUniform {
-    fn from(wind: &Wind) -> Self {
+impl From<&WindOptions> for WindUniform {
+    fn from(response: &WindOptions) -> Self {
         WindUniform {
-            direction: wind.direction,
-            strength: wind.strength,
-            noise_scale: wind.noise_scale,
-            scroll_speed: wind.scroll_speed,
-            micro_strength: wind.micro_strength,
-            s_curve_speed: wind.s_curve_speed,
-            s_curve_strength: wind.s_curve_strength,
-            s_curve_frequency: wind.s_curve_frequency,
-            bop_speed: wind.bop_speed,
-            bop_strength: wind.bop_strength,
-            twist_strength: wind.twist_strength,
+            strength: response.strength,
+            s_curve_speed: response.s_curve_speed,
+            s_curve_strength: response.s_curve_strength,
+            s_curve_frequency: response.s_curve_frequency,
+            bop_speed: response.bop_speed,
+            bop_strength: response.bop_strength,
+            twist_strength: response.twist_strength,
             aabb_max: Vec3::splat(1.),
             aabb_min: Vec3::splat(0.),
         }
@@ -221,6 +208,71 @@ impl WindUniform {
         self.aabb_min = aabb.min().into();
         self.aabb_max = aabb.max().into();
         self
+    }
+}
+
+/// Wind values that are the same for every wind-affected material: where the
+/// resident chunks are, what to read outside them, and the response baseline.
+#[derive(Clone, Copy, Debug, Default, ShaderType)]
+pub struct WindGlobals {
+    /// The region's lowest-corner chunk (smallest x, y, z); the page table
+    /// starts here.
+    pub region_origin: IVec3,
+    /// Extent of the page table, in chunks.
+    pub region_size: UVec3,
+    /// Reciprocal of a texel's world-space size, for world → texel mapping.
+    pub inv_texel_size: f32,
+    /// Wind read where no chunk is resident (m/s): the ambient direction at the
+    /// field's typical speed.
+    pub ambient_velocity: Vec2,
+    /// Wind speed at which the prefab response properties apply unscaled;
+    /// faster local wind scales them up, slower scales them down.
+    pub reference_speed: f32,
+}
+
+impl WindGlobals {
+    pub fn new(
+        volume: &WindVolume,
+        chunks: &WindChunks,
+        ambient: &GlobalAmbientWind,
+        noise: &WindNoiseTexture,
+    ) -> Self {
+        // Gusts average to ~0 inside the field, so fall back to its typical
+        // speed, not the full ambient strength.
+        let velocity = ambient.unit_direction() * noise.typical_speed(ambient);
+        Self {
+            region_origin: chunks.region_origin,
+            region_size: chunks.region_size,
+            inv_texel_size: 1.0 / volume.texel_size,
+            ambient_velocity: velocity,
+            // The `NORMAL` preset is the tuning baseline.
+            reference_speed: GlobalAmbientWind::NORMAL.strength,
+        }
+    }
+}
+
+/// The contents of [`WIND_GLOBALS_HANDLE`]: [`WindGlobals`] followed by the
+/// page table of [`WindChunks`]. Shared through a single
+/// [`ShaderBuffer`](bevy_render::storage::ShaderBuffer)
+/// written in place, so streaming chunks never dirties a material asset.
+#[derive(Clone, Debug, ShaderType)]
+pub struct WindGlobalsData {
+    pub globals: WindGlobals,
+    #[shader(size(runtime))]
+    pub table: Vec<u32>,
+}
+
+impl WindGlobalsData {
+    pub fn new(
+        volume: &WindVolume,
+        chunks: &WindChunks,
+        ambient: &GlobalAmbientWind,
+        noise: &WindNoiseTexture,
+    ) -> Self {
+        Self {
+            globals: WindGlobals::new(volume, chunks, ambient, noise),
+            table: chunks.table.clone(),
+        }
     }
 }
 
@@ -238,8 +290,8 @@ bitflags! {
     }
 }
 
-impl From<&ScatterMaterialOptions> for WindAffectedKey {
-    fn from(options: &ScatterMaterialOptions) -> Self {
+impl WindAffectedKey {
+    pub fn new(wind: &WindOptions, options: &ScatterMaterialOptions) -> Self {
         let mut key = WindAffectedKey::empty();
 
         let NormalOptions {
@@ -250,7 +302,8 @@ impl From<&ScatterMaterialOptions> for WindAffectedKey {
         let WindOptions {
             affected,
             low_quality,
-        } = options.wind;
+            ..
+        } = *wind;
         let GeometryOptions {
             enable_billboarding,
             edge_correction_factor,

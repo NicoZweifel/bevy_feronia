@@ -10,14 +10,9 @@ use rand::{RngCore, rng};
 
 fn main() -> AppExit {
     App::new()
-        .insert_resource(GlobalWind {
-            current: Wind {
-                strength: 0.2,
-                micro_strength: 0.1,
-                s_curve_strength: 0.01,
-                bop_strength: 0.01,
-                ..default()
-            },
+        .insert_resource(GlobalAmbientWind {
+            strength: 0.2,
+            micro_strength: 0.1,
             ..default()
         })
         .insert_resource(ExamplePluginOptions {

@@ -9,7 +9,7 @@ import bevy_eidolon::render::io_types::Vertex;
 import package::instancing::bindings::material_uniforms;
 import package::wind::types::InstanceInfo;
 import package::wind::displace::{displace_vertex_and_calc_normal, displace_vertex_position};
-import package::wind::noise::sample_noise;
+import package::wind::bindings::{resolve_wind, wind_no_indices};
 
 @if(PREPASS_FRAGMENT)
 import bevy_pbr::prepass::io::FragmentOutput;
@@ -64,7 +64,13 @@ fn vertex(vertex: Vertex) -> PrepassVertexOutput {
     let static_bend = vec2<f32>(0.0);
 
     // Current Frame
-    let wind = material_uniforms.current;
+    let wind = resolve_wind(
+        material_uniforms.wind,
+        wind_no_indices(),
+        final_matrix[3].xyz,
+        false,
+    );
+    let phase = unpack2x16unorm(vertex.i_seed);
 
     var instance: InstanceInfo;
     instance.world_from_local = final_matrix;
@@ -73,8 +79,6 @@ fn vertex(vertex: Vertex) -> PrepassVertexOutput {
     instance.instance_index = vertex.i_index;
     instance.edge_correction_factor = material_uniforms.edge_correction_factor;
     instance.seed = vertex.i_seed;
-
-    let noise = sample_noise(instance, wind, vertex.position);
 
     @if(VERTEX_NORMALS)
     let v_normal = vertex.normal;
@@ -92,7 +96,7 @@ fn vertex(vertex: Vertex) -> PrepassVertexOutput {
     @if(NORMAL_PREPASS) {
         let displaced = displace_vertex_and_calc_normal(
             wind,
-            noise,
+            phase,
             vertex.position,
             instance,
             static_bend,
@@ -110,7 +114,7 @@ fn vertex(vertex: Vertex) -> PrepassVertexOutput {
         out.world_tangent = displaced.world_tangent;
     } @else {
         let world_pos = displace_vertex_position(
-            wind, noise, vertex.position, instance,
+            wind, phase, vertex.position, instance,
             static_bend,
             material_uniforms.static_bend_control_point,
             material_uniforms.static_bend_min_max,
@@ -126,11 +130,17 @@ fn vertex(vertex: Vertex) -> PrepassVertexOutput {
 
     // Previous Frame
     @if(MOTION_VECTOR_PREPASS) {
-        let wind_prev = material_uniforms.previous;
         let prev_final_matrix = utils::calc_instance_world_matrix(
             vertex.i_pos_scale,
             vertex.i_rotation,
             batch.previous_world_from_local
+        );
+
+        let wind_prev = resolve_wind(
+            material_uniforms.wind,
+            wind_no_indices(),
+            prev_final_matrix[3].xyz,
+            true,
         );
 
         var instance_prev: InstanceInfo;
@@ -141,9 +151,8 @@ fn vertex(vertex: Vertex) -> PrepassVertexOutput {
         instance_prev.edge_correction_factor = material_uniforms.edge_correction_factor;
         instance_prev.seed = vertex.i_seed;
 
-        let noise_prev = sample_noise(instance_prev, wind_prev, vertex.position);
         let world_pos_prev = displace_vertex_position(
-            wind_prev, noise_prev, vertex.position, instance_prev,
+            wind_prev, phase, vertex.position, instance_prev,
             static_bend,
             material_uniforms.static_bend_control_point,
             material_uniforms.static_bend_min_max,

@@ -24,7 +24,7 @@ use bevy::{
     prelude::*,
     render::view::ColorGrading,
 };
-use bevy_camera::Hdr;
+use bevy_camera::{Hdr, visibility::RenderLayers};
 use bevy_feronia::prelude::*;
 use bevy_image::{ImageSampler, ImageSamplerDescriptor};
 use bevy_inspector_egui::quick::WorldInspectorPlugin;
@@ -90,7 +90,7 @@ impl Plugin for ExamplePlugin {
                 EguiPlugin::default(),
                 WorldInspectorPlugin::default()
                     .run_if(|res: Res<ExamplePluginOptions>| res.show_inspector),
-                ResourceInspectorPlugin::<GlobalWind>::default()
+                ResourceInspectorPlugin::<GlobalAmbientWind>::default()
                     .run_if(|res: Res<ExamplePluginOptions>| res.show_wind_settings),
                 ResourceInspectorPlugin::<QualitySettings>::default()
                     .run_if(|res: Res<ExamplePluginOptions>| res.show_quality_settings),
@@ -299,6 +299,8 @@ pub fn setup_camera(mut cmd: Commands, asset_server: Res<AssetServer>, q_camera:
             ..default()
         },
         Hdr,
+        // Off gizmo layer 0, so 3D debug gizmos aren't drawn again through it.
+        RenderLayers::layer(1),
     ));
 }
 

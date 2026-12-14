@@ -1,8 +1,7 @@
-import package::wind::wind::Wind;
+import package::wind::wind::WindUniform;
 
 struct InstancedMaterial {
-    current: Wind,
-    previous: Wind,
+    wind: WindUniform,
     top_color: vec4<f32>,
     bottom_color: vec4<f32>,
     tint_factor: f32,

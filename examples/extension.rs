@@ -21,8 +21,7 @@ fn main() -> AppExit {
             WindPlugin,
             ExtendedWindAffectedPlugin,
         ))
-        // Need to wait for the wind noise texture.
-        .add_systems(Startup, setup.after(WindTextureSetup))
+        .add_systems(Startup, setup)
         .run()
 }
 
@@ -31,10 +30,7 @@ fn setup(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut extended_materials: ResMut<Assets<ExtendedWindAffectedMaterial>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    global_wind: Res<GlobalWind>,
-    noise_texture: Res<WindTexture>,
 ) {
-    let wind = global_wind.current;
     let mesh_handle = meshes.add(Cuboid::new(0.5, 3.0, 0.5));
 
     let material_handle = extended_materials.add(ExtendedMaterial {
@@ -43,24 +39,17 @@ fn setup(
             ..default()
         },
         extension: WindAffectedExtension {
-            // Only clone the wind here in this example, if you want wind updates to be synced to the materials,
-            // you need an update system.
-            current: wind,
-            previous: wind,
+            // make it affected by wind
+            wind: WindOptions {
+                affected: true,
+                ..default()
+            },
             aabb: Aabb {
                 half_extents: Vec3A::new(0.5, 3., 0.5),
                 center: Vec3A::new(0.0, 0.0, 0.0),
             },
-            options: ScatterMaterialOptions {
-                // make it affected by wind
-                wind: WindOptions {
-                    affected: true,
-                    ..default()
-                },
-                // can also tweak other settings here
-                ..default()
-            },
-            noise_texture: (**noise_texture).clone(),
+            // Wind buffer handles default to the shared wind volume.
+            ..default()
         },
     });
 

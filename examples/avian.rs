@@ -26,7 +26,7 @@ use rand::{RngCore, rng};
 
 fn main() -> AppExit {
     App::new()
-        .init_resource::<GlobalWind>()
+        .init_resource::<GlobalAmbientWind>()
         .add_plugins((
             ExamplePlugin,
             MeshMaterialAssetBackendPlugin,

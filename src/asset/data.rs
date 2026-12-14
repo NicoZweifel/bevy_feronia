@@ -20,7 +20,6 @@ pub struct CollectableQueryData<T: Material = StandardMaterial> {
     pub o_mesh: Option<&'static Mesh3d>,
     pub o_aabb: Option<&'static Aabb>,
     pub o_children: Option<&'static Children>,
-    pub o_wind_config: Option<&'static WindConfig>,
     pub o_name: Option<&'static Name>,
     pub o_lod: Option<&'static LevelOfDetail>,
     pub o_wind_affected: Option<&'static WindAffected>,
@@ -33,5 +32,4 @@ pub struct CollectableQueryData<T: Material = StandardMaterial> {
     pub o_scatter_body: Option<&'static ScatterPhysicsBody>,
 
     pub material_options: MaterialOptionData,
-    pub wind_data: WindOptionData<'static>,
 }

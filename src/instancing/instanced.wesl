@@ -9,9 +9,9 @@ import bevy_pbr::render::mesh_types::MESH_FLAGS_SHADOW_RECEIVER_BIT;
 import bevy_pbr::render::view_transformations::position_world_to_clip;
 
 import package::instancing::bindings::material_uniforms;
+import package::wind::bindings::{resolve_wind, wind_no_indices};
 import package::wind::types::InstanceInfo;
 import package::wind::displace::displace_vertex_and_calc_normal;
-import package::wind::noise::sample_noise;
 
 import bevy_eidolon::render::utils;
 import bevy_eidolon::render::bindings::instance_uniforms;
@@ -77,8 +77,13 @@ fn vertex(vertex: Vertex) -> VertexOutput {
     @else
     let static_bend = vec2<f32>(0.0);
 
-    let wind = material_uniforms.current;
-    let noise = sample_noise(instance, wind, vertex.position);
+    let wind = resolve_wind(
+        material_uniforms.wind,
+        wind_no_indices(),
+        instance.instance_position.xyz,
+        false,
+    );
+    let phase = unpack2x16unorm(vertex.i_seed);
 
     @if(VERTEX_NORMALS)
     let v_normal = vertex.normal;
@@ -95,7 +100,7 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 
     let displaced = displace_vertex_and_calc_normal(
         wind,
-        noise,
+        phase,
         vertex.position,
         instance,
         static_bend,

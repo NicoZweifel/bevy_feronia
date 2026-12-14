@@ -1,8 +1,7 @@
-import package::wind::wind::Wind;
+import package::wind::wind::WindUniform;
 
 struct ExtendedMaterial {
-    current: Wind,
-    previous: Wind, 
+    wind: WindUniform,
     sss_scale: f32,
     sss_intensity: f32,
 };

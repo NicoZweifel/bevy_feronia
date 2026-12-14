@@ -17,7 +17,6 @@ pub fn process_requests<T>(
     materials_in: Res<Assets<StandardMaterial>>,
     mut materials_out: ResMut<Assets<T>>,
     mut scatter_assets: ResMut<Assets<ScatterAsset<T>>>,
-    wind_noise_texture: Res<WindTexture>,
     mut asset_manager: ResMut<ScatterAssetManager<T>>,
 ) where
     T: ScatterMaterial,
@@ -37,11 +36,8 @@ pub fn process_requests<T>(
         let parts = parts
             .iter()
             .map(|part| {
-                part.clone().into_scatter_material_part(
-                    &materials_in,
-                    &mut materials_out,
-                    &wind_noise_texture,
-                )
+                part.clone()
+                    .into_scatter_material_part(&materials_in, &mut materials_out)
             })
             .collect::<Vec<_>>();
 

@@ -18,8 +18,8 @@ use avian3d::prelude::*;
 /// Shared properties for a [`ScatterAsset`] and its [`ScatterAssetPart`]s.
 #[derive(Clone, Debug, Reflect, Default)]
 pub struct ScatterAssetProperties {
-    /// Wind properties applied to this asset/part.
-    pub wind: Wind,
+    /// Whether and how this asset/part reacts to wind.
+    pub wind: WindOptions,
     /// Material properties applied to this asset/part.
     pub options: ScatterMaterialOptions,
     /// The local [`Aabb`] of this specific asset/part.
@@ -95,7 +95,6 @@ impl<T: ScatterMaterialAsset + Material> ScatterAssetPartEntity<T> {
     pub fn try_from_data(
         entity: Entity,
         item_of: AssetPartOf,
-        wind: Wind,
         layer_data: CollectableQueryDataItem<T>,
         scene_root_data: CollectableQueryDataItem<T>,
         item_root_data: CollectableQueryDataItem<T>,
@@ -106,10 +105,9 @@ impl<T: ScatterMaterialAsset + Material> ScatterAssetPartEntity<T> {
         let hue = (entity.index_u32() * 30) as f32 % 360.0;
         let debug_color = Color::hsl(hue, 1.0, 0.5);
 
-        let wind = wind
-            .multiply(layer_data.wind_data)
-            .multiply(scene_root_data.wind_data)
-            .multiply(child_data.wind_data);
+        let wind = WindOptions::from_data(&layer_data.material_options)
+            .with_data(&scene_root_data.material_options)
+            .with_data(&child_data.material_options);
 
         let options = ScatterMaterialOptions::from(layer_data.material_options)
             .with(scene_root_data.material_options)
@@ -129,14 +127,13 @@ impl<T: ScatterMaterialAsset + Material> ScatterAssetPartEntity<T> {
             .unwrap_or_default();
 
         let part_properties = ScatterAssetProperties {
-            wind,                     // TODO: Inherit this?
+            wind,
             options: options.clone(), // TODO: Inherit this?
             aabb,
             name: item_of.name.clone(),
             #[allow(deprecated)]
             lod,
-            wind_affected: options.wind.affected
-                || layer_data.material_options.wind_affected.is_some(),
+            wind_affected: wind.affected,
         };
 
         let root_space_tf = child_data
@@ -231,15 +228,12 @@ impl ScatterAssetPartEntity<StandardMaterial> {
         self,
         materials_in: &Assets<StandardMaterial>,
         materials_out: &mut Assets<T>,
-        wind_noise_texture: &WindTexture,
     ) -> ScatterAssetPartEntity<T> {
         ScatterAssetPartEntity {
             entity: self.entity,
-            part: self.part.into_scatter_material_part(
-                materials_in,
-                materials_out,
-                wind_noise_texture,
-            ),
+            part: self
+                .part
+                .into_scatter_material_part(materials_in, materials_out),
         }
     }
 }
@@ -249,7 +243,6 @@ impl ScatterAssetPart<StandardMaterial> {
         self,
         materials_in: &Assets<StandardMaterial>,
         materials_out: &mut Assets<T>,
-        wind_noise_texture: &WindTexture,
     ) -> ScatterAssetPart<T> {
         let ScatterAssetPart {
             h_material,
@@ -270,8 +263,7 @@ impl ScatterAssetPart<StandardMaterial> {
             })
         }
 
-        let material =
-            T::create_material(source_material, wind_noise_texture.0.clone(), &properties);
+        let material = T::create_material(source_material, &properties);
 
         let h_material = materials_out.add(material);
 
@@ -294,10 +286,6 @@ impl<T: ScatterMaterialAsset> ProtoType<T> for ScatterAssetPart<T> {
 
     fn material(&self) -> &Handle<T> {
         &self.h_material
-    }
-
-    fn wind(&self) -> &Wind {
-        &self.properties.wind
     }
 
     fn aabb(&self) -> &Aabb {

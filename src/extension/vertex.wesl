@@ -6,7 +6,8 @@ import bevy_pbr::render::forward_io::{Vertex, decompress_vertex};
 import package::wind::forward_sss_io::VertexOutput;
 import package::wind::types::InstanceInfo;
 import package::wind::displace::displace_vertex_and_calc_normal;
-import package::wind::noise::sample_noise;
+import package::wind::bindings::resolve_wind;
+import package::wind::volume::wind_entity_seed;
 
 @if(BINDLESS)
 import bevy_pbr::render::mesh_bindings::mesh;
@@ -16,6 +17,8 @@ import package::extension::bindings::material_uniforms_array;
 import package::wind::bindings::wind_affected_material_indices;
 @if(!BINDLESS)
 import package::extension::bindings::material_uniforms;
+@if(!BINDLESS)
+import package::wind::bindings::wind_no_indices;
 
 @vertex
 fn vertex(vertex_in: Vertex) -> VertexOutput {
@@ -25,9 +28,12 @@ fn vertex(vertex_in: Vertex) -> VertexOutput {
     @if(BINDLESS)
     let slot = mesh[vertex.instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
     @if(BINDLESS)
-    let material_uniforms = material_uniforms_array[wind_affected_material_indices[slot].material];
+    let wind_ix = wind_affected_material_indices[slot];
+    @if(BINDLESS)
+    let material_uniforms = material_uniforms_array[wind_ix.material];
+    @if(!BINDLESS)
+    let wind_ix = wind_no_indices();
 
-    let wind = material_uniforms.current;
     let world_from_local = get_world_from_local(vertex.instance_index);
 
     // Instance
@@ -36,8 +42,16 @@ fn vertex(vertex_in: Vertex) -> VertexOutput {
     instance.instance_position = instance.world_from_local[3];
     instance.wrapped_time = globals.time;
     instance.instance_index = vertex.instance_index;
+    instance.seed = wind_entity_seed(instance.instance_position.xyz);
 
-    let noise = sample_noise(instance, wind, vertex.position);
+    // Sampled per vertex so gusts move through large meshes.
+    let wind = resolve_wind(
+        material_uniforms.wind,
+        wind_ix,
+        (world_from_local * vec4<f32>(vertex.position, 1.0)).xyz,
+        false,
+    );
+    let phase = unpack2x16unorm(instance.seed);
 
     @if(VERTEX_NORMALS)
     let v_normal = vertex.normal;
@@ -55,7 +69,7 @@ fn vertex(vertex_in: Vertex) -> VertexOutput {
     // Displacement
     let displaced = displace_vertex_and_calc_normal(
         wind,
-        noise,
+        phase,
         vertex.position,
         instance,
         vec2<f32>(0.0),
