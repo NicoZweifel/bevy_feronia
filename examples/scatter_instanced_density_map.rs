@@ -9,7 +9,7 @@ use bevy_image::*;
 use bevy_render::render_resource::*;
 use example::*;
 use noise::{NoiseFn, Perlin};
-use rand::{RngCore, rng};
+use rand::{Rng, rng};
 
 fn main() -> AppExit {
     App::new()

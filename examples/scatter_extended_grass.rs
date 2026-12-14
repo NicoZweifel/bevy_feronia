@@ -6,7 +6,7 @@ use bevy_feronia::asset::backend::mesh_material_backend::MeshMaterialAssetBacken
 use bevy_feronia::extension::scatter_layer;
 use bevy_feronia::prelude::*;
 use example::*;
-use rand::{RngCore, rng};
+use rand::{Rng, rng};
 
 fn main() -> AppExit {
     App::new()
