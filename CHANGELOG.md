@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0](https://github.com/NicoZweifel/bevy_feronia/compare/v0.9.0...v0.10.0) - 2026-12-14
+
+### Added
+
+- [**breaking**] Wind volume ([#107](https://github.com/NicoZweifel/bevy_feronia/pull/107))
+
 ### Added
 
 - `WindVolume`: a 3D wind field streamed in 16³ chunks around a `WindFocus` (or the first 3D camera) and filled each frame by a compute pass. Wind-affected materials sample it instead of the noise texture.
