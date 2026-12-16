@@ -81,7 +81,8 @@ jobs:
     steps:
       - *checkout
 
-      - name: Install Rust toolchain
+      - &clippy-toolchain
+        name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy
@@ -128,7 +129,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - *checkout
-      - *toolchain
+      - *clippy-toolchain
       - *cache
 
       - &install-deps

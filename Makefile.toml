@@ -22,14 +22,26 @@ args = ["clippy", "--workspace", "--features", "avian", "--lib", "--bins", "--lo
 [tasks.docs]
 workspace = false
 description = "Build documentation"
+env = { RUSTDOCFLAGS = "-D warnings" }
 command = "cargo"
-args = ["doc", "--workspace", "--features", "avian", "--no-deps", "--locked", "${@}"]
+args = ["doc", "--workspace", "--features", "avian", "--no-deps", "--lib", "--locked", "${@}"]
 
 [tasks.examples]
 workspace = false
 description = "Check examples"
 command = "cargo"
-args = ["check", "--workspace", "--features", "avian,pcss", "--examples", "--locked", "${@}"]
+args = [
+  "clippy",
+  "--workspace",
+  "--features",
+  "avian,pcss",
+  "--examples",
+  "--locked",
+  "${@}",
+  "--",
+  "-D",
+  "warnings",
+]
 
 [tasks.test]
 workspace = false

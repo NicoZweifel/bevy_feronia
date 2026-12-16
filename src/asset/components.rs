@@ -16,8 +16,8 @@ use avian3d::prelude::*;
 /// to the same material Assets twice (duplicate resource access),
 /// e.g., when creating a ScatterAsset with a [`StandardMaterial`] from a [`StandardMaterial`].
 ///
-/// Systems like [`queue_asset_creation_requests`] create these,
-/// and systems like [`process_distinct_material_requests`] consume them.
+/// Systems like [`insert_requests`](crate::asset::backend::systems::insert_requests) create these,
+/// and systems like [`process_requests`](crate::asset::systems::process_requests) consume them.
 #[derive(Component, Clone)]
 pub struct ScatterAssetCreationRequest<T = StandardMaterial>
 where
