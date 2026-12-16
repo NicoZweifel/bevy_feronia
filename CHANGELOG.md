@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1](https://github.com/NicoZweifel/bevy_feronia/compare/v0.10.0...v0.10.1) - 2026-12-16
+
+### Fixed
+
+- rust deps, renovate min age, make command table ([#113](https://github.com/NicoZweifel/bevy_feronia/pull/113))
+
+### Other
+
+- *(fmt)* add dprint formatting for JSON, TOML, YAML, and Markdown ([#117](https://github.com/NicoZweifel/bevy_feronia/pull/117))
+- *(ci)* deny rustdoc and example clippy warnings ([#118](https://github.com/NicoZweifel/bevy_feronia/pull/118))
+
 ## [0.10.0](https://github.com/NicoZweifel/bevy_feronia/compare/v0.9.0...v0.10.0) - 2026-12-14
 
 ### Added
