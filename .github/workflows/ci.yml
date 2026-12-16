@@ -54,7 +54,6 @@ jobs:
   fmt:
     name: Format
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -69,8 +68,13 @@ jobs:
         with:
           components: rustfmt
 
+      - name: Install cargo-make & dprint
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: cargo-make,dprint
+
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        run: cargo make fmt-check
 
   clippy:
     name: Clippy
@@ -81,7 +85,8 @@ jobs:
     steps:
       - *checkout
 
-      - name: Install Rust toolchain
+      - &clippy-toolchain
+        name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy
@@ -128,7 +133,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - *checkout
-      - *toolchain
+      - *clippy-toolchain
       - *cache
 
       - &install-deps

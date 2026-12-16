@@ -53,14 +53,14 @@ pub const WIND_FIELD_HANDLE: Handle<ShaderBuffer> =
 pub const WIND_FIELD_PREVIOUS_HANDLE: Handle<ShaderBuffer> =
     uuid_handle!("4452520b-3655-4d6d-a55d-03a678da0a38");
 
-/// The shared [`WindGlobalsData`] buffer every wind-affected material binds.
+/// The shared [`WindGlobalsData`](crate::wind::core::WindGlobalsData) buffer every wind-affected material binds.
 pub const WIND_GLOBALS_HANDLE: Handle<ShaderBuffer> =
     uuid_handle!("c4f67e34-8540-4d11-8769-0c4167975ed1");
 
 /// The world-aligned 3D wind-velocity field, streamed in chunks.
 ///
 /// The world is divided into cubic chunks of [`WIND_VOLUME_RESOLUTION`]³
-/// texels. Chunks around the [`WindFocus`] are resident: each holds one page of
+/// texels. Chunks around the [`WindFocus`](crate::wind::components::WindFocus) are resident: each holds one page of
 /// a fixed pool, a storage buffer of `xz` wind velocity (m/s) texels. A
 /// compute pass fills every resident page each frame from
 /// [`GlobalAmbientWind`]; wind-affected materials sample it by world position
@@ -97,12 +97,12 @@ impl WindVolume {
     }
 }
 
-/// How much of the wind field is resident around the [`WindFocus`]. A resident
+/// How much of the wind field is resident around the [`WindFocus`](crate::wind::components::WindFocus). A resident
 /// chunk holds a page in the pool and is filled by the compute pass every
 /// frame; outside resident chunks, materials read a steady ambient wind.
 ///
 /// NOTE: read once at startup to size the page pool; insert it before the
-/// plugins run [`WindSetup`] to change it.
+/// plugins run [`WindSetup`](crate::wind::plugin::WindSetup) to change it.
 #[derive(Resource, Clone, Copy, Debug, Reflect)]
 #[reflect(Resource)]
 pub struct WindFocusSettings {
@@ -147,7 +147,7 @@ impl WindFocusSettings {
 /// Which chunks of the [`WindVolume`] are resident, and in which page.
 ///
 /// Maintained by [`update_wind_chunks`](crate::wind::systems::update_wind_chunks)
-/// around the [`WindFocus`]. A chunk gets a page once it is within
+/// around the [`WindFocus`](crate::wind::components::WindFocus). A chunk gets a page once it is within
 /// [`WindFocusSettings::radius`] and wanted (e.g. in view), and keeps it until
 /// it leaves the region or is no longer kept; freeing only returns the page to
 /// the pool, and the compute pass overwrites it on its next use.

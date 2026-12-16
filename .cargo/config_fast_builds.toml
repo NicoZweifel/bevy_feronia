@@ -67,58 +67,58 @@
 
 [target.x86_64-unknown-linux-gnu]
 rustflags = [
-    # Mold linker
-    #
-    # You may need to install it:
-    #
-    # - Ubuntu: `sudo apt-get install mold clang`
-    # - Fedora: `sudo dnf install mold clang`
-    # - Arch: `sudo pacman -S mold clang`
-    # "-Clink-arg=-fuse-ld=mold",
+  # Mold linker
+  #
+  # You may need to install it:
+  #
+  # - Ubuntu: `sudo apt-get install mold clang`
+  # - Fedora: `sudo dnf install mold clang`
+  # - Arch: `sudo pacman -S mold clang`
+  # "-Clink-arg=-fuse-ld=mold",
 
-    # Nightly
-    # "-Zshare-generics=y",
-    # "-Zthreads=0",
+  # Nightly
+  # "-Zshare-generics=y",
+  # "-Zthreads=0",
 ]
 # Some systems may experience linker performance issues when running doc tests.
 # See https://github.com/bevyengine/bevy/issues/12207 for details.
 rustdocflags = [
-    # Mold linker
-    # "-Clink-arg=-fuse-ld=mold",
+  # Mold linker
+  # "-Clink-arg=-fuse-ld=mold",
 ]
 
 [target.x86_64-apple-darwin]
 rustflags = [
-    # LLD linker
-    #
-    # The default ld64 linker is faster, you should continue using it instead.
-    #
-    # You may need to install it:
-    #
-    # Brew: `brew install llvm`
-    # Manually: <https://lld.llvm.org/MachO/index.html>
-    # "-Clink-arg=-fuse-ld=/usr/local/opt/llvm/bin/ld64.lld",
+  # LLD linker
+  #
+  # The default ld64 linker is faster, you should continue using it instead.
+  #
+  # You may need to install it:
+  #
+  # Brew: `brew install llvm`
+  # Manually: <https://lld.llvm.org/MachO/index.html>
+  # "-Clink-arg=-fuse-ld=/usr/local/opt/llvm/bin/ld64.lld",
 
-    # Nightly
-    # "-Zshare-generics=y",
-    # "-Zthreads=0",
+  # Nightly
+  # "-Zshare-generics=y",
+  # "-Zthreads=0",
 ]
 
 [target.aarch64-apple-darwin]
 rustflags = [
-    # LLD linker
-    #
-    # The default ld64 linker is faster, you should continue using it instead.
-    #
-    # You may need to install it:
-    #
-    # Brew: `brew install llvm`
-    # Manually: <https://lld.llvm.org/MachO/index.html>
-    # "-Clink-arg=-fuse-ld=/opt/homebrew/opt/llvm/bin/ld64.lld",
+  # LLD linker
+  #
+  # The default ld64 linker is faster, you should continue using it instead.
+  #
+  # You may need to install it:
+  #
+  # Brew: `brew install llvm`
+  # Manually: <https://lld.llvm.org/MachO/index.html>
+  # "-Clink-arg=-fuse-ld=/opt/homebrew/opt/llvm/bin/ld64.lld",
 
-    # Nightly
-    # "-Zshare-generics=y",
-    # "-Zthreads=0",
+  # Nightly
+  # "-Zshare-generics=y",
+  # "-Zthreads=0",
 ]
 
 [target.x86_64-pc-windows-msvc]
@@ -133,9 +133,9 @@ rustflags = [
 linker = "rust-lld.exe"
 rustdocflags = ["-Clinker=rust-lld.exe"]
 rustflags = [
-    # Nightly
-    # "-Zshare-generics=n", # This needs to be off if you use dynamic linking on Windows.
-    # "-Zthreads=0",
+  # Nightly
+  # "-Zshare-generics=n", # This needs to be off if you use dynamic linking on Windows.
+  # "-Zthreads=0",
 ]
 
 # Optional: Uncommenting the following improves compile times, but reduces the amount of debug info to 'line number tables only'.

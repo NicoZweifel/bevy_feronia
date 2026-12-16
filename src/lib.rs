@@ -67,7 +67,8 @@
 //! cmd.spawn((
 //!     (Camera::default(), Camera3d::default()),
 //!     (Center, CullComputeCamera),
-//! // etc...
+//!     // etc...
+//! ));
 //! ```
 //!
 //! ### Defining layers

@@ -3,15 +3,39 @@ skip_core_tasks = true
 
 [tasks.fmt]
 workspace = false
+description = "Format all supported files"
+dependencies = ["fmt-rust", "fmt-dprint"]
+
+[tasks.fmt-rust]
+workspace = false
 description = "Format all Rust files"
 command = "cargo"
 args = ["fmt", "--all", "${@}"]
 
+[tasks.fmt-dprint]
+workspace = false
+description = "Format JSON, TOML, YAML, and Markdown files with dprint"
+install_crate = { crate_name = "dprint", binary = "dprint", test_arg = "--version" }
+command = "dprint"
+args = ["fmt", "${@}"]
+
 [tasks.fmt-check]
+workspace = false
+description = "Check formatting for all files"
+dependencies = ["fmt-check-rust", "fmt-check-dprint"]
+
+[tasks.fmt-check-rust]
 workspace = false
 description = "Check Rust formatting"
 command = "cargo"
 args = ["fmt", "--all", "--", "--check", "${@}"]
+
+[tasks.fmt-check-dprint]
+workspace = false
+description = "Check JSON, TOML, YAML, and Markdown formatting with dprint"
+install_crate = { crate_name = "dprint", binary = "dprint", test_arg = "--version" }
+command = "dprint"
+args = ["check", "${@}"]
 
 [tasks.lint]
 workspace = false
@@ -22,14 +46,26 @@ args = ["clippy", "--workspace", "--features", "avian", "--lib", "--bins", "--lo
 [tasks.docs]
 workspace = false
 description = "Build documentation"
+env = { RUSTDOCFLAGS = "-D warnings" }
 command = "cargo"
-args = ["doc", "--workspace", "--features", "avian", "--no-deps", "--locked", "${@}"]
+args = ["doc", "--workspace", "--features", "avian", "--no-deps", "--lib", "--locked", "${@}"]
 
 [tasks.examples]
 workspace = false
 description = "Check examples"
 command = "cargo"
-args = ["check", "--workspace", "--features", "avian,pcss", "--examples", "--locked", "${@}"]
+args = [
+  "clippy",
+  "--workspace",
+  "--features",
+  "avian,pcss",
+  "--examples",
+  "--locked",
+  "${@}",
+  "--",
+  "-D",
+  "warnings",
+]
 
 [tasks.test]
 workspace = false

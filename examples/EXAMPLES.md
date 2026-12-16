@@ -1,8 +1,7 @@
-
 ## Examples
 
 > [!CAUTION]
-> Some of the examples hit the current limits, you might want to turn some stuff down for actual use in a project. 
+> Some of the examples hit the current limits, you might want to turn some stuff down for actual use in a project.
 
 - Press `SPACE` to scatter.
 - The `Wind` Resource is configurable in the Inspector Window.
@@ -14,19 +13,18 @@ but the `Wind` resource doesn't automatically sync all the materials in all of t
 
 Most examples (except `extension`, `instanced` and `scatter`) use assets that are tracked with [Git LFS](https://git-lfs.com/).
 
-> [!TIP]  
+> [!TIP]
 >
 > The examples all use `TAA` by default, you can however run it with `DLAA` by using `--features dlss`.
 >
 > How to set up `DLSS` can be found [here](https://github.com/bevyengine/dlss_wgpu).
-
 
 ### Full
 
 A complex scene with rocks, trees, foliage and grass.
 This example demonstrates ordered scattering (rocks → trees/foliage → grass) and combines all three scatter plugins.
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > Doesn't work without [LFS](https://git-lfs.com/) tracked assets!
 
 `cargo run --example full`
@@ -37,7 +35,7 @@ The other examples are mostly for demonstration and testing purposes:
 
 ### Scatter
 
-Shows the basic scatter logic. This is the `Getting started`/`Setup` section as an example. 
+Shows the basic scatter logic. This is the `Getting started`/`Setup` section as an example.
 
 `cargo run --example scatter`
 
@@ -68,7 +66,7 @@ These show how to use the wind-affected materials directly without any scatterin
 
 These demonstrate methods and options related to grass scattering.
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > These don't work without [Git LFS](https://git-lfs.com/) tracked assets!
 
 - Demonstrates scattering non-instanced grass. Mostly for testing/reference.
@@ -76,11 +74,11 @@ These demonstrate methods and options related to grass scattering.
 `cargo run --example scatter_extended_grass`
 
 - A basic example of high-density, wind-affected grass.
- 
+
 `cargo run --example scatter_instanced_grass`
 
 - Scatters high-density instanced grass in chunks on a large landscape.
- 
+
 `cargo run --example scatter_instanced_chunks`
 
 https://github.com/user-attachments/assets/72599eb4-8223-49c6-be67-64ff49f149aa
@@ -89,12 +87,11 @@ https://github.com/user-attachments/assets/72599eb4-8223-49c6-be67-64ff49f149aa
 
 `cargo run --example scatter_instanced_density_map`
 
-
 ### Foliage
 
 Demonstrates scattering wind-affected foliage.
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > Doesn't work without [Git LFS](https://git-lfs.com/) tracked assets!
 
 `cargo run --example scatter_extended_foliage`
@@ -103,11 +100,7 @@ Demonstrates scattering wind-affected foliage.
 
 Demonstrates scattering wind-affected trees.
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > Doesn't work without [Git LFS](https://git-lfs.com/) tracked assets!
 
 `cargo run --example scatter_extended_trees`
-
-
-
-
