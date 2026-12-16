@@ -6,9 +6,9 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::ScheduleLabel;
 use bevy_state::condition::in_state;
 
-/// Used to implement [`ScatterApp::set_asset_source_backend`] on [`App`]
+/// Used to implement [`ScatterApp::set_scatter_asset_backend`] on [`App`]
 pub trait ScatterApp {
-    /// Set the backend for collecting [`AssetPart`]s, from which [`ScatterAssetCreationRequest`]s will be created.
+    /// Set the backend for collecting [`AssetPart`]s, from which [`ScatterAssetCreationRequest`](crate::prelude::ScatterAssetCreationRequest)s will be created.
     ///
     /// Only one backend can be set at a time for each source Material `T`.
     /// Setting a backend will replace any existing backend for the same Material type `T`. By default, no backend is set.

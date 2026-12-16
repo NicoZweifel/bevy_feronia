@@ -83,7 +83,7 @@ impl Default for Reflectance {
 ///
 /// **Note:** Ignored if [`StandardPbr`] is enabled.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component, Clone, Debug)]
 pub struct SpecularPower(pub f32);
@@ -98,7 +98,7 @@ impl Default for SpecularPower {
 ///
 /// Enables `#ifdef AMBIENT_OCCLUSION` in shaders.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Debug, Reflect, Default)]
 #[reflect(Component, Clone, Debug)]
 pub struct AmbientOcclusion;
@@ -115,7 +115,7 @@ pub struct AmbientOcclusion;
 ///
 /// **Note:** Ignored if [`StandardPbr`] is enabled.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component, Clone, Debug)]
 pub struct SpecularStrength(pub f32);
@@ -134,7 +134,7 @@ impl Default for SpecularStrength {
 ///
 /// **Note:** Ignored if [`StandardPbr`] is enabled.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component, Clone, Debug)]
 pub struct DiffuseScaling(pub f32);
@@ -151,7 +151,7 @@ impl Default for DiffuseScaling {
 ///
 /// **Note:** Ignored if [`StandardPbr`] is enabled.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 ///
 /// **NOTE:** this might be removed in the future.
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
@@ -175,7 +175,7 @@ impl Default for AmbientLightIntensity {
 /// Corresponds to `material_uniforms.translucency` in the shader.
 /// Defaults to `0.6`.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Debug, Reflect, Deref, DerefMut)]
 #[reflect(Component, Clone, Debug)]
 pub struct Translucency(pub f32);
@@ -192,7 +192,7 @@ impl Default for Translucency {
 ///
 /// **Note:** Ignored if [`StandardPbr`] is enabled.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Debug, Reflect, Default)]
 #[reflect(Component, Clone, Debug)]
 #[require(
@@ -211,7 +211,7 @@ pub struct DirectionalLights;
 ///
 /// **Note:** Ignored if [`StandardPbr`] is enabled.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Debug, Reflect, Default)]
 #[reflect(Component, Clone, Debug)]
 #[require(
@@ -271,7 +271,7 @@ pub struct CurveNormals;
 ///
 /// Enables `#ifdef CURVE_NORMALS` in shaders if larger than 0.
 ///
-/// Currently only supported with [`InstancedWindAffectedMaterial`].
+/// Currently only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Deref, DerefMut, Clone, Copy, Debug, Reflect)]
 #[reflect(Component, Clone, Debug)]
 pub struct CurveFactor(pub f32);
@@ -301,7 +301,7 @@ pub struct StaticBend;
 ///
 /// Enables `#ifdef STATIC_BEND` in shaders if larger than 0.
 ///
-/// Currently only supported with [`InstancedWindAffectedMaterial`].
+/// Currently only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Deref, DerefMut, Clone, Copy, Debug, Reflect)]
 #[reflect(Component, Clone, Debug)]
 #[require(StaticBendDirection, StaticBendControlPoint, StaticBendMinMax)]
@@ -321,7 +321,7 @@ impl Default for StaticBendStrength {
 ///  - `min`:`0.3`
 ///  - `max`:`0.9`
 ///
-/// Currently only supported with [`InstancedWindAffectedMaterial`].
+/// Currently only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Copy, Debug, Reflect)]
 #[reflect(Component, Clone, Debug)]
 pub struct StaticBendMinMax {
@@ -439,7 +439,7 @@ impl From<StaticBendControlPoint> for Vec2 {
 ///   - `material.gradient_start`
 ///   - `material.gradient_end`
 ///
-/// Currently only supported with [`InstancedWindAffectedMaterial`].
+/// Currently only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Copy, Debug, Reflect, Default)]
 #[reflect(Component, Clone, Debug)]
 pub struct InstanceColorGradient {

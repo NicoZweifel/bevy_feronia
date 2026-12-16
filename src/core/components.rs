@@ -12,7 +12,7 @@ use derive_more::From;
 #[reflect(Component)]
 pub struct Center;
 
-/// Component specifying the LOD for a [`ScatterItem`].
+/// Component specifying the LOD for a [`ScatterItem`](crate::prelude::ScatterItem).
 #[derive(
     Component,
     Deref,
@@ -49,7 +49,7 @@ pub struct EnableDebug;
 
 /// Marker component to disable the normal/depth prepass for this scatter layer.
 ///
-/// Only supported with [`InstancedWindAffectedMaterial`].
+/// Only supported with [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial).
 #[derive(Component, Clone, Debug, Reflect, Default)]
 #[reflect(Component, Clone, Debug)]
 pub struct DisablePrepass;
@@ -156,7 +156,7 @@ impl SssBundle {
 ///
 /// Enables `#ifdef SUBSURFACE_SCATTERING` in shaders.
 ///
-/// [`InstancedWindAffectedMaterial`] has support for subsurface scattering currently,
+/// [`InstancedWindAffectedMaterial`](crate::prelude::InstancedWindAffectedMaterial) has support for subsurface scattering currently,
 /// if it is using the standard PBR lighting, which this effect requires (emissive material).
 #[derive(Component, Debug, Reflect, Default, Clone)]
 #[reflect(Component, Debug, Clone)]
@@ -214,7 +214,7 @@ impl Default for SubsurfaceScatteringScale {
 
 /// Controls the light intensity scale.
 ///
-/// Used for Blinn-Phing shading/lighting and [`StandardPBR`] + [`SubsurfaceScattering`],
+/// Used for Blinn-Phong shading/lighting and [`StandardPbr`](crate::prelude::StandardPbr) + [`SubsurfaceScattering`],
 /// but should be set to a low value when used with Blinn-Phong, e.g., `0.0001`.
 ///
 /// Defaults to `1.0`.

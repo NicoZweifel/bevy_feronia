@@ -38,8 +38,8 @@ impl Plugin for ScatterOccupancyMapPlugin {
 /// **Note:** All positions and heights stored here are in **Local Space** relative to the [`ScatterRoot`].
 ///
 /// TODO trait for obstacles and complex shapes
-/// https://github.com/NicoZweifel/bevy_feronia/issues/56
-/// https://github.com/NicoZweifel/bevy_feronia/issues/43
+/// <https://github.com/NicoZweifel/bevy_feronia/issues/56>
+/// <https://github.com/NicoZweifel/bevy_feronia/issues/43>
 #[derive(Component, Reflect, Clone)]
 #[reflect(Component, Debug, Clone)]
 pub struct ScatterOccupancyMap {
