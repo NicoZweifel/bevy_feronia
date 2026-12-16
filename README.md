@@ -1,4 +1,5 @@
 # bevy_feronia
+
 [![License](https://img.shields.io/badge/license-MIT%2FApache-blue.svg)](https://github.com/NicoZweifel/bevy_feronia?tab=readme-ov-file#licensecreditsinspirationsreferences)
 [![Crates.io](https://img.shields.io/crates/v/bevy_feronia.svg)](https://crates.io/crates/bevy_feronia)
 [![Downloads](https://img.shields.io/crates/d/bevy_feronia.svg)](https://crates.io/crates/bevy_feronia)
@@ -41,7 +42,7 @@ app.add_plugins((
 
 The Scatter system needs to know when it can set up since it can depend on height mapping. You need to insert the setup state at some point.
 
-> [!NOTE]  
+> [!NOTE]
 > In complex setups that load assets and bake a height map, this can be after the `Startup`.
 
 ```rust
@@ -49,17 +50,19 @@ app.insert_state(ScatterState::Setup)
 ```
 
 Or
+
 ```rust
 ns_height_map.set(HeightMapState::Setup);
 ns_scatter.set(ScatterState::Setup);
 ```
 
 For chunking or GPU driven culling to work, `Center` and `CullComputeCamera` need to be inserted on the Camera:
+
 ```rust
 cmd.spawn((
     (Camera::default(), Camera3d::default()),
     (Center, CullComputeCamera),
-  // etc...  
+  // etc...
 ```
 
 ### Defining layers
@@ -116,7 +119,6 @@ cmd.spawn((
 ));
 ```
 
-
 ### Scattering
 
 Now you can start scattering! 🌱 🍃 🌿 🍀 🌳 🌲 🌴 🌺
@@ -124,6 +126,7 @@ Now you can start scattering! 🌱 🍃 🌿 🍀 🌳 🌲 🌴 🌺
 ```rust
 cmd.trigger(Scatter::<ExtendedWindAffectedMaterial>::new(*root));
 ```
+
 > [!NOTE]
 > `ScatterLayers` and their `ScatterItems` of the same `ScatterType` are always scattered in order, but layers of different `ScatterTypes` can be scattered at the same time.
 
@@ -165,7 +168,6 @@ fn scatter_instanced(
     // Scatter the grass last so it doesn't grow on occupied areas.
     cmd.trigger(Scatter::<InstancedWindAffectedMaterial>::new(*root));
 }
-
 ```
 
 ## Contributing
@@ -174,37 +176,37 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. Pull requests and commits
 
 ### Development
 
-Local CI tasks are managed with [`cargo-make`](https://github.com/sagiegurari/cargo-make) and [`cargo-nextest`](https://nexte.st/) (see [`Makefile.toml`](./Makefile.toml)):
+Local CI tasks are managed with [`cargo-make`](https://github.com/sagiegurari/cargo-make), [`cargo-nextest`](https://nexte.st/), and [`dprint`](https://dprint.dev/) (see [`Makefile.toml`](./Makefile.toml)):
 
 ```sh
-cargo install cargo-make cargo-nextest
+cargo install cargo-make cargo-nextest dprint
 ```
 
-| Command | Description |
-|---------|-------------|
-| `cargo make ci` | Run the local CI suite (`fmt-check`, `lint`, `docs`, `examples`, `test`) |
-| `cargo make fmt` | Format all Rust files |
-| `cargo make fmt-check` | Check Rust formatting |
-| `cargo make lint` | Run Clippy (`-D warnings`) |
-| `cargo make docs` | Build crate documentation |
-| `cargo make examples` | Check all examples |
-| `cargo make test` | Run unit tests with `cargo-nextest` |
+| Command                | Description                                                              |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `cargo make ci`        | Run the local CI suite (`fmt-check`, `lint`, `docs`, `examples`, `test`) |
+| `cargo make fmt`       | Format Rust, JSON, TOML, YAML, and Markdown files                        |
+| `cargo make fmt-check` | Check formatting for all supported files                                 |
+| `cargo make lint`      | Run Clippy (`-D warnings`)                                               |
+| `cargo make docs`      | Build crate documentation                                                |
+| `cargo make examples`  | Check all examples                                                       |
+| `cargo make test`      | Run unit tests with `cargo-nextest`                                      |
 
 ## Compatibility
 
 There are very experimental releases before 0.5.0, but I wouldn't use them.
 
-| bevy        | bevy_feronia |
-|-------------|--------------|
-| 0.18        | 0.8+         |
-| 0.17        | 0.7          |
+| bevy | bevy_feronia |
+| ---- | ------------ |
+| 0.18 | 0.8+         |
+| 0.17 | 0.7          |
 
 ## License/Credits/Inspirations/References
 
 The code is dual-licensed:
 
-* MIT License ([LICENSE-MIT](LICENSE-MIT) or [http://opensource.org/licenses/MIT](http://opensource.org/licenses/MIT))
-* Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or [http://www.apache.org/licenses/LICENSE-2.0](http://www.apache.org/licenses/LICENSE-2.0))
+- MIT License ([LICENSE-MIT](LICENSE-MIT) or [http://opensource.org/licenses/MIT](http://opensource.org/licenses/MIT))
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or [http://www.apache.org/licenses/LICENSE-2.0](http://www.apache.org/licenses/LICENSE-2.0))
 
 Feel free to copy the grass assets. All the other assets used in the examples are licensed assets.
 
@@ -232,6 +234,3 @@ A bunch of issues are already open, but some of the larger milestones could be:
 - Allow physics-based and other entities to impact the displacement/wind.
 - Make use of compute shaders (Allow scattering on CPU and GPU, improve culling).
 - Allow for multiple `ScatterRoots` when baking height maps (otherwise it should work... probably but it isn't tested yet)
-
-
-
